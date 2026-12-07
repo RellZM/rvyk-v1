@@ -185,9 +185,6 @@ body {
   50% { transform: translateY(3px); }
 }
 
-.hero[data-paused] * {
-  animation-play-state: paused;
-}
 @media (prefers-reduced-motion: reduce) {
   .hero * {
     animation: none !important;
@@ -211,6 +208,22 @@ body {
   from {
     opacity: 0;
     transform: translateY(56px);
+  }
+}
+
+/* Sewer gate: the valve hops to ask for a tap. */
+.sewer-nudge {
+  animation: sewer-nudge 1.4s ease-in-out infinite;
+}
+@keyframes sewer-nudge {
+  0%, 60%, 100% { transform: translateY(0); }
+  70% { transform: translateY(-10px); }
+  80% { transform: translateY(0); }
+  88% { transform: translateY(-4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sewer-nudge {
+    animation: none;
   }
 }
 

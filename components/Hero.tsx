@@ -1,6 +1,4 @@
-"use client";
-
-import { useState, type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { BIKE, BIKE_COLORS, SPOKES, WHEEL_COLORS, toPaths, wheelRows } from "@/components/hero/pixels";
 
 const BIKE_PATHS = toPaths(BIKE, BIKE_COLORS);
@@ -114,10 +112,8 @@ function Scooter() {
 }
 
 export default function Hero() {
-  const [paused, setPaused] = useState(false);
-
   return (
-    <div className="hero relative flex min-h-full flex-col overflow-hidden" data-paused={paused || undefined}>
+    <div className="hero relative flex min-h-full flex-col overflow-hidden">
       <div className="pointer-events-none absolute inset-0 bg-circuit opacity-[0.06]" aria-hidden />
       <Scene />
 
@@ -157,17 +153,6 @@ export default function Hero() {
             <path d="M0 0h1v1h1v1h1v-1h1v-1h1v1h-1v1h-1v1h-1v-1h-1v-1h-1z" fill="currentColor" />
           </svg>
         </a>
-        <button
-          type="button"
-          onClick={() => setPaused((p) => !p)}
-          aria-pressed={paused}
-          aria-label="Pause animation"
-          className="absolute right-3 flex h-8 w-8 items-center justify-center rounded hover:text-white focus-visible:outline-2 focus-visible:outline-[#6A00FF] motion-reduce:hidden sm:right-6"
-        >
-          <svg className="h-3 w-3" viewBox="0 0 4 5" shapeRendering="crispEdges" aria-hidden>
-            <path d={paused ? "M0 0h1v1h1v1h1v1h-1v1h-1v1h-1z" : "M0 0h1v5h-1zM3 0h1v5h-1z"} fill="currentColor" />
-          </svg>
-        </button>
       </div>
     </div>
   );
