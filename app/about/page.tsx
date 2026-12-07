@@ -206,14 +206,14 @@ export default function AboutPage() {
                 Based
               </div>
               <div className="mt-1 text-lg text-foreground">
-                Reykjavik · UTC+0
+                Surabaya · UTC+7
               </div>
             </div>
             <div className="sm:text-right">
               <div className="font-mono text-xs uppercase tracking-widest text-foreground/40">
                 Languages
               </div>
-              <div className="mt-1 text-lg text-foreground">EN · IS</div>
+              <div className="mt-1 text-lg text-foreground">ID · EN</div>
             </div>
           </div>
         </div>

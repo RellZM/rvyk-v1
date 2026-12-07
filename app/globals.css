@@ -5,6 +5,17 @@
   --foreground: #ffffff;
   --grid-line: #ffffff;
   --grid-line-soft: rgba(255, 255, 255, 0.06);
+  /* hero scene */
+  --sky-glow: #26124d;
+  --sky-orb: #e9e2ff;
+  --city-far: #1a1336;
+  --city-near: #2a2150;
+  --city-window: #ffc861;
+  --city-window-off: #3a3066;
+  --road: #24212f;
+  --road-curb: #3b3650;
+  --road-line: #8d86a8;
+  --bike-line: #574e8a;
 }
 
 :root[data-theme="light"] {
@@ -12,6 +23,16 @@
   --foreground: #1a1208;
   --grid-line: #000000;
   --grid-line-soft: rgba(26, 18, 8, 0.08);
+  --sky-glow: #f6c99a;
+  --sky-orb: #ff8a3d;
+  --city-far: #e3d2b8;
+  --city-near: #c9b393;
+  --city-window: #f4ede0;
+  --city-window-off: #b39d7c;
+  --road: #4a4554;
+  --road-curb: #8a8072;
+  --road-line: #f4ede0;
+  --bike-line: #0b0a12;
 }
 
 @theme inline {
@@ -19,6 +40,11 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+/* Big screens: every rem-based size grows together. 16px up to about 1080p, capped at double. */
+html {
+  font-size: clamp(100%, calc(25% + min(0.625vw, 1.11vh)), 200%);
 }
 
 body {
@@ -95,6 +121,96 @@ body {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+/* Hero scene. --px is one city pixel, --bpx one bike pixel. */
+.hero {
+  --px: 3px;
+  --bpx: 4px;
+  --road-h: calc(22 * var(--px)); /* wheels touch 6 city pixels below the curb */
+}
+@media (min-width: 640px) {
+  .hero { --bpx: 5px; }
+}
+@media (min-width: 1024px) {
+  /* grows with big screens, limited by height so ultrawides still fit */
+  .hero {
+    --px: max(4px, min(0.22vw, 0.42vh));
+    --bpx: max(7px, min(0.42vw, 0.8vh));
+  }
+}
+
+.hero-scroll {
+  animation: hero-scroll linear infinite;
+}
+@keyframes hero-scroll {
+  to { transform: translateX(calc(var(--tile) * -1)); }
+}
+
+/* Wheel frames: three spoke positions, each shown for a third of the cycle. */
+.hero-frame {
+  opacity: 0;
+  animation: hero-frame linear infinite; /* duration set in Hero.tsx */
+}
+.hero-frame:first-child {
+  opacity: 1;
+}
+@keyframes hero-frame {
+  0%, 33.3% { opacity: 1; }
+  33.4%, 100% { opacity: 0; }
+}
+
+/* The bike surges and falls back, as if the camera cannot hold its speed. */
+.hero-drift {
+  animation: hero-drift 8s ease-in-out infinite;
+}
+@keyframes hero-drift {
+  30% { transform: translateX(calc(10 * var(--bpx))); }
+  55% { transform: translateX(calc(3 * var(--bpx))); }
+  80% { transform: translateX(calc(-3 * var(--bpx))); }
+}
+
+.hero-bob {
+  animation: hero-bob 0.5s steps(1) infinite;
+}
+@keyframes hero-bob {
+  50% { transform: translateY(1px); }
+}
+
+.hero-cue {
+  animation: hero-cue 1.2s steps(2) infinite;
+}
+@keyframes hero-cue {
+  50% { transform: translateY(3px); }
+}
+
+.hero[data-paused] * {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero * {
+    animation: none !important;
+  }
+}
+
+/* Landing content slides in as it scrolls into view; browsers without scroll timelines just show it. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: scroll-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    /* cards in one row arrive one after another */
+    li.reveal:nth-child(2) { animation-range: entry 10% entry 80%; }
+    li.reveal:nth-child(3) { animation-range: entry 20% entry 90%; }
+  }
+}
+@keyframes scroll-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(56px);
   }
 }
 

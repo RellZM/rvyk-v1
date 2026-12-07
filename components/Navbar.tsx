@@ -13,9 +13,9 @@ const NAV_ITEMS = [
   { label: "about", href: "/about" },
 ];
 
-function formatReykjavik(date: Date) {
+function formatSurabaya(date: Date) {
   return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Atlantic/Reykjavik",
+    timeZone: "Asia/Jakarta",
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -28,7 +28,7 @@ export default function Navbar() {
   const { listRef, style: highlightStyle, onEnter, onLeave } = useHoverHighlight();
 
   useEffect(() => {
-    const update = () => setTime(formatReykjavik(new Date()));
+    const update = () => setTime(formatSurabaya(new Date()));
     update();
     const id = setInterval(update, 1000 * 30);
     return () => clearInterval(id);
@@ -87,7 +87,7 @@ export default function Navbar() {
         {/* clock + theme toggle */}
         <div className="ml-auto flex shrink-0 items-center gap-1.5 rounded-full bg-foreground/5 px-1.5 py-1 text-xs text-foreground/80 ring-1 ring-foreground/10 transition-colors duration-100 ease-out hover:bg-foreground/10 sm:gap-2 sm:px-3 sm:py-1.5">
           <span className="hidden items-center sm:inline-flex">
-            <span className="tabular-nums">REY {time ?? "--:--"}</span>
+            <span className="tabular-nums">SUB {time ?? "--:--"}</span>
           </span>
           <ThemeToggle />
         </div>
