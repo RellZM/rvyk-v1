@@ -128,13 +128,13 @@ export default function Hero() {
             />
             <span className="relative px-2.5 py-0.5 sm:px-3 sm:py-1 text-white">Dream</span>
           </span>
-          <span className="text-foreground">,</span>
+          <span className="text-white">,</span>
           <span className="block pt-3 sm:pt-4 text-[clamp(1.75rem,9vw,2.75rem)] sm:text-[clamp(1.85rem,5vw,3rem)] lg:text-[clamp(1.75rem,3.2vw,3.25rem)] text-[#6A00FF]">
             Out Of{" "}
             <span className="relative inline-block">
               Nothing.
               <span
-                className="absolute left-0 right-0 top-[52%] h-[2.5px] sm:h-[3px] -translate-y-1/2 bg-foreground"
+                className="absolute left-0 right-0 top-[52%] h-[2.5px] sm:h-[3px] -translate-y-1/2 bg-white"
                 aria-hidden
               />
             </span>
