@@ -712,6 +712,7 @@ const Lanyard = ({
   size = 0.6,
   anchor = /** @type {string | number} */ ('center'),
   mobileAnchor = /** @type {string | number} */ ('center'),
+  anchorSpanRem = /** @type {number | undefined} */ (undefined),
   strapLength = 0.5,
   strapImage = undefined,
   strapColor = '#111111',
@@ -744,6 +745,7 @@ const Lanyard = ({
     size,
     anchor,
     mobileAnchor,
+    anchorSpanRem,
     strapLength,
     strapImage,
     strapColor,
@@ -934,7 +936,12 @@ const Lanyard = ({
       foilUniforms.foilTop.value.set(0.5, 4.5, 8).normalize().transformDirection(camera.matrixWorldInverse);
       // Containers narrower than xl (1280 viewport minus scrollbar) (phones, tablets) use mobileAnchor so the card can sit centered.
       const anchorValue = view.width < 1200 ? s.mobileAnchor : s.anchor;
-      const anchorX = ((ANCHORS[anchorValue] ?? (typeof anchorValue === 'number' ? anchorValue : 0.5)) - 0.5) * viewWidth;
+      // anchorSpanRem: on wide screens measure the anchor across a centred span, so the card stays near the content while the canvas stays full width.
+      const span = s.anchorSpanRem
+        ? Math.max(1200, s.anchorSpanRem * parseFloat(getComputedStyle(document.documentElement).fontSize))
+        : view.width;
+      const anchorX =
+        ((ANCHORS[anchorValue] ?? (typeof anchorValue === 'number' ? anchorValue : 0.5)) - 0.5) * viewWidth * Math.min(1, span / view.width);
       const anchorY = viewHeight / 2 + 0.2;
       const cardTop = viewHeight / 2 - viewHeight * mix(0.12, 0.42, clamp(s.strapLength, 0, 1));
       const hangTop = cardTop + (layout.hangY - layout.height / 2);
@@ -962,7 +969,7 @@ const Lanyard = ({
         ring.position.set(0, layout.ringY, 0);
         applied.framingKey = '';
       }
-      const framingKey = `${layoutKey}|${s.size}|${s.anchor}|${s.mobileAnchor}|${s.strapLength}|${view.width}|${view.height}`;
+      const framingKey = `${layoutKey}|${s.size}|${s.anchor}|${s.mobileAnchor}|${s.anchorSpanRem}|${s.strapLength}|${view.width}|${view.height}`;
       if (framingKey !== applied.framingKey) {
         frameView();
         if (!placed) {

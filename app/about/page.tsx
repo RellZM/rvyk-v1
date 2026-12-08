@@ -141,12 +141,13 @@ export default function AboutPage() {
     <section className="relative flex-1 overflow-y-auto bg-background px-6 py-6 sm:py-16 sm:px-10">
       <div className="mx-auto max-w-3xl">
         {/* Mobile/tablet: in flow above the text. lg+: fills the section so the card swings freely (no box edge); only the card itself takes the mouse. */}
-        <div className="relative z-10 -mx-6 h-[380px] sm:-mx-10 xl:pointer-events-none xl:absolute xl:inset-0 xl:mx-auto xl:max-w-[max(84rem,1200px)] xl:h-auto">
+        <div className="relative z-10 -mx-6 h-[380px] sm:-mx-10 xl:pointer-events-none xl:absolute xl:inset-0 xl:mx-0 xl:h-auto">
           <Lanyard
             frontImage="/about/card-front.jpg"
             backImage="/about/card-back-v2.png"
             cardColor="#ffffff"
             anchor={0.85}
+            anchorSpanRem={84}
             size={0.4}
             strapLength={0.4}
             passThrough
