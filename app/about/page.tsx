@@ -125,10 +125,10 @@ function TechBadge({ tech }: { tech: TechItem }) {
       </div>
       {/* Mobile has no hover: label always visible in a 2-col grid. sm+: icon tile that expands on hover. */}
       <div className="flex flex-col justify-center min-w-0 py-1 pr-3 overflow-hidden sm:whitespace-nowrap sm:py-0 sm:pr-4 sm:opacity-0 sm:transition-opacity sm:duration-150 sm:group-hover:opacity-100 sm:group-hover:delay-100">
-        <span className="text-xs sm:text-[13px] font-bold tracking-tight text-foreground truncate">
+        <span className="text-xs sm:text-[0.8125rem] font-bold tracking-tight text-foreground truncate">
           {tech.name}
         </span>
-        <span className="text-[10px] leading-tight sm:text-[11px] font-mono text-foreground/60 mt-0.5 sm:truncate">
+        <span className="text-[0.625rem] leading-tight sm:text-[0.6875rem] font-mono text-foreground/60 mt-0.5 sm:truncate">
           {tech.desc}
         </span>
       </div>
@@ -141,12 +141,12 @@ export default function AboutPage() {
     <section className="relative flex-1 overflow-y-auto bg-background px-6 py-6 sm:py-16 sm:px-10">
       <div className="mx-auto max-w-3xl">
         {/* Mobile/tablet: in flow above the text. lg+: fills the section so the card swings freely (no box edge); only the card itself takes the mouse. */}
-        <div className="relative z-10 -mx-6 h-[380px] sm:-mx-10 xl:pointer-events-none xl:absolute xl:inset-0 xl:mx-0 xl:h-auto">
+        <div className="relative z-10 -mx-6 h-[380px] sm:-mx-10 xl:pointer-events-none xl:absolute xl:inset-0 xl:mx-auto xl:max-w-[max(84rem,1200px)] xl:h-auto">
           <Lanyard
             frontImage="/about/card-front.jpg"
             backImage="/about/card-back-v2.png"
             cardColor="#ffffff"
-            anchor={0.92}
+            anchor={0.85}
             size={0.4}
             strapLength={0.4}
             passThrough
@@ -164,7 +164,7 @@ export default function AboutPage() {
               — stargazing toward the end of voyages
             </p>
 
-            <div className="mt-8 max-w-xl space-y-5 text-[15px] sm:text-justify leading-8 text-foreground/85">
+            <div className="mt-8 max-w-xl space-y-5 text-[0.9375rem] sm:text-justify leading-8 text-foreground/85">
               <p>
                 Yo, I&apos;m Rel or Rvyk, just your average student obsessed
                 with two things: building stuff for the web and hacking away at
@@ -231,7 +231,7 @@ export default function AboutPage() {
 
           <div className="pt-6 space-y-6">
             <div>
-              <div className="mb-3 font-mono text-[11px] uppercase tracking-wider text-foreground/40">
+              <div className="mb-3 font-mono text-[0.6875rem] uppercase tracking-wider text-foreground/40">
                 Languages
               </div>
               <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
@@ -242,7 +242,7 @@ export default function AboutPage() {
             </div>
 
             <div>
-              <div className="mb-3 font-mono text-[11px] uppercase tracking-wider text-foreground/40">
+              <div className="mb-3 font-mono text-[0.6875rem] uppercase tracking-wider text-foreground/40">
                 Frameworks & Ecosystem
               </div>
               <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">

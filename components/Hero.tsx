@@ -118,7 +118,7 @@ export default function Hero() {
       <Scene />
 
       <div className="relative flex flex-1 flex-col gap-6 px-6 pt-10 pb-[calc(var(--road-h)-6*var(--px))] sm:px-10 lg:flex-row-reverse lg:items-end lg:justify-between lg:gap-8">
-        <h1 className="isolate mt-auto mb-[6vh] text-[clamp(2.75rem,17vw,6rem)] sm:text-[clamp(4rem,11vw,6.5rem)] lg:mb-auto lg:mt-[8vh] lg:text-[clamp(4rem,7vw,8rem)] font-extrabold leading-[1.06] sm:leading-[0.98] tracking-tight">
+        <h1 className="isolate mt-auto mb-[6vh] text-[clamp(2.75rem,17vw,6rem)] sm:text-[clamp(4rem,11vw,6.5rem)] lg:mb-auto lg:mt-[8vh] lg:text-[length:max(4rem,min(7vw,14vh))] font-extrabold leading-[1.06] sm:leading-[0.98] tracking-tight">
           <span className="block whitespace-nowrap text-[#6A00FF]">Make Your</span>
           <span className="relative mt-2 sm:mt-2.5 inline-block">
             <span
@@ -129,12 +129,12 @@ export default function Hero() {
             <span className="relative px-2.5 py-0.5 sm:px-3 sm:py-1 text-white">Dream</span>
           </span>
           <span className="text-white">,</span>
-          <span className="block pt-3 sm:pt-4 text-[clamp(1.75rem,9vw,2.75rem)] sm:text-[clamp(1.85rem,5vw,3rem)] lg:text-[clamp(1.75rem,3.2vw,3.25rem)] text-[#6A00FF]">
+          <span className="block pt-3 sm:pt-4 text-[clamp(1.75rem,9vw,2.75rem)] sm:text-[clamp(1.85rem,5vw,3rem)] lg:text-[length:max(1.75rem,min(3.2vw,6.4vh))] text-[#6A00FF]">
             Out Of{" "}
             <span className="relative inline-block">
               Nothing.
               <span
-                className="absolute left-0 right-0 top-[52%] h-[2.5px] sm:h-[3px] -translate-y-1/2 bg-white"
+                className="absolute left-0 right-0 top-[52%] h-[2.5px] sm:h-[3px] lg:h-[max(3px,0.05em)] -translate-y-1/2 bg-white"
                 aria-hidden
               />
             </span>
