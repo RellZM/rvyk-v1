@@ -1,7 +1,17 @@
 import type { FlexCarouselItem } from "@/components/work/FlexCarousel";
 
-// Shared by /work (carousel) and the home page (first three as cards).
+// Newest first. /work shows all, the home page shows the first three.
 export const DEFAULT_WORK_ITEMS: FlexCarouselItem[] = [
+  {
+    src: "/work/nulis/nulis-card.webp",
+    title: "Nulis",
+    subtitle: "Android App · 2026",
+    alt: "Nulis handwriting notes app",
+    description:
+      "Handwriting note app for Android tablets with pressure-sensitive stylus support, notebooks, and PDF import and export. All data stays on the device. Built with Kotlin and Jetpack Compose.",
+    href: "https://github.com/RellZM/nulis-notebooks",
+    linkLabel: "View on GitHub",
+  },
   {
     src: "/work/petrolida/petrolida-card-v3.webp",
     title: "Petrolida 2027",
