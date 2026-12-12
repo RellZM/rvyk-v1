@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import PixelFx from "@/components/fx/PixelFx";
 
 const HEAD_SRC = "/mascot/mascot-base.svg";
 
@@ -42,6 +43,8 @@ export default function Mascot() {
   const [open, setOpen] = useState(false);
   const [pressed, setPressed] = useState(false);
   const [lineIndex, setLineIndex] = useState(0);
+  const [burst, setBurst] = useState(0); // click count while a burst is playing, 0 when idle
+  const endBurst = useCallback(() => setBurst(0), []);
   const hasGreeted = useRef(false);
   const bubbleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -83,6 +86,12 @@ export default function Mascot() {
 
   return (
     <div className="relative shrink-0">
+      {/* click reward, behind the head; the effect's centre is 30 art px above its origin */}
+      {burst > 0 && (
+        <div className="pointer-events-none absolute inset-0 [--fx-px:4px] sm:[--fx-px:5px]">
+          <PixelFx key={burst} name="burst" unit="var(--fx-px)" at={["50%", "50% + 30 * var(--fx-px)"]} onDone={endBurst} />
+        </div>
+      )}
       <div
         aria-hidden
         className={`pointer-events-none absolute bottom-full left-1/2 z-30 mb-3 w-max max-w-64 -translate-x-1/2 rounded-2xl bg-white px-4 py-2 text-center text-black shadow-lg transition-all duration-150 ease-out ${
@@ -112,7 +121,10 @@ export default function Mascot() {
         }}
         onFocus={(e) => e.currentTarget.matches(":focus-visible") && say()}
         onBlur={close}
-        onClick={(e) => e.detail === 0 && say()}
+        onClick={(e) => {
+          if (e.detail === 0) say();
+          setBurst((n) => n + 1);
+        }}
         onKeyDown={(e) => e.key === "Escape" && close()}
         // The dot-matrix face washes out on the cream background, so light mode gets a dark backing.
         className="relative block h-36 w-36 select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#6A00FF] in-data-[theme=light]:bg-[#1a1208] sm:h-44 sm:w-44"

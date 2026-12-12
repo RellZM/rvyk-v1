@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import PixelFx from "@/components/fx/PixelFx";
 import { BIKE, BIKE_COLORS, SPOKES, WHEEL_COLORS, toPaths, wheelRows } from "@/components/hero/pixels";
 
 const BIKE_PATHS = toPaths(BIKE, BIKE_COLORS);
@@ -141,7 +142,9 @@ export default function Hero() {
           </span>
         </h1>
 
-        <div className="hero-drift -ml-2 lg:ml-0">
+        <div className="hero-drift relative ml-2 sm:ml-[calc(16*var(--bpx))] lg:ml-0 xl:ml-[calc(20*var(--bpx))]">
+          {/* before the bike so smoke and dust come from behind it; (1, 38) is the muffler tip in BIKE */}
+          <PixelFx name="exhaust" unit="var(--bpx)" at={["1 * var(--bpx)", "38 * var(--bpx)"]} />
           <Scooter />
         </div>
       </div>
