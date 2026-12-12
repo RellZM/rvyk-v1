@@ -896,7 +896,8 @@ const FlexCarousel = ({
         const inner = Math.max(4, s.reach * (spanW + spanH) * 0.5);
         lensUniforms.uInner.value = inner;
         lensUniforms.uOuter.value = inner * 1.6;
-        lensUniforms.uFlow.value = s.bend * (spanW + spanH) * 0.45;
+        // the bend scales with width, so cap it at the room above the cards or wide screens clip them
+        lensUniforms.uFlow.value = Math.min(s.bend * (spanW + spanH) * 0.45, homeY - cardH / 2);
         lensUniforms.uCurl.value = s.curl === 'rise' ? 1 : s.curl === 'fall' ? -1 : 0;
         lensUniforms.uDispersion.value = s.dispersion * 0.12 * (1 + Math.abs(deform) * liquidAmount * 1.2);
         lensUniforms.uStrength.value = 1 - focusEase;
