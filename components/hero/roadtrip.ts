@@ -99,7 +99,7 @@ export const BILLBOARD_WINDOWS: readonly BillboardWindow[] = [
     brakeStart: 0.215,
     accelEnd: 0.365,
     bubble:
-      "Eh bentar rek, kenalan dulu! I'm Rel, web dev by day, CTF forensics by night.",
+      "Eh bentar rek, kenalan dulu! I'm Rel, a web developer focused on building thoughtful digital experiences.",
   },
   {
     id: "nulis",

@@ -1614,10 +1614,9 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
                   hi, i&apos;m rel<span className="text-[#6A00FF]">.</span>
                 </h2>
                 <p className="mt-2.5 text-[0.8125rem] leading-[1.6] text-foreground/85 lg:mt-4 lg:text-[0.9375rem] lg:leading-[1.75]">
-                  Yo, I&apos;m Rel or Rvyk, just your average student in Surabaya obsessed with two
-                  things: building stuff for the web and hacking away at CTF challenges. By day
-                  I&apos;m tinkering with frontend, making the UI smooth and fun to use. Once night
-                  hits, I could be deep in a forensics challenge, losing track of time completely.
+                  Yo, I&apos;m Rel or Rvyk, a student in Surabaya focused on web development. I enjoy
+                  turning ideas into clean, intuitive interfaces and bringing projects to life
+                  with thoughtful frontend development.
                 </p>
                 <div className="mt-3.5 lg:mt-6">
                   <Link
