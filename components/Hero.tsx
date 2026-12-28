@@ -1487,8 +1487,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
       ref={rideRef}
       id="ride"
       aria-label="Surabaya road-trip portfolio"
-      className="hero relative isolate"
-      style={{ height: "620svh" }}
+      className="hero relative isolate h-[560svh] lg:h-[620svh]"
     >
       {/* Single Continuous Sticky Viewport: Aerox + Surabaya skyline stay alive p = 0.00 -> 1.00 */}
       <div
@@ -1935,7 +1934,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
           <div
             ref={parkCtaRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-4 top-[2svh] will-change-transform lg:left-[5vw] lg:right-auto lg:top-[4svh] lg:w-[min(440px,42vw)]"
+            className="pointer-events-none absolute inset-x-4 top-[5svh] will-change-transform lg:left-[5vw] lg:right-auto lg:top-[4svh] lg:w-[min(440px,42vw)]"
             style={{ opacity: 0, visibility: "hidden", transform: "translate3d(0, 18px, 0)" }}
           >
             <div className="grid gap-2 lg:gap-3">
@@ -1968,7 +1967,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
               >
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[0.9375rem] font-extrabold tracking-tight text-foreground lg:text-xl">
-                    Get to know about me more{" "}
+                    Get to know about me{" "}
                     <span
                       aria-hidden="true"
                       className="inline-block text-[#b47cff] transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none in-data-[theme=light]:text-[#6A00FF]"
@@ -1981,7 +1980,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
                   </span>
                 </div>
                 <p className="mt-0.5 text-xs leading-snug text-foreground/75 lg:mt-1 lg:text-sm">
-                  Story, tech stack, CTF nights &amp; 3D lanyard
+                  Web development, tools, and the ideas behind what I build
                 </p>
               </Link>
             </div>
