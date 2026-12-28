@@ -1037,7 +1037,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
     }
   }, []);
 
-  const jumpToProgress = useCallback((targetP: number) => {
+  const jumpToProgress = useCallback((targetP: number, immediate = false) => {
     const ride = rideRef.current;
     if (!ride) return;
     const rect = ride.getBoundingClientRect();
@@ -1048,7 +1048,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
     const rideTopDoc = window.scrollY + rect.top;
     const travel = Math.max(1, rect.height - (vh - navH));
     const targetY = Math.max(0, Math.round(rideTopDoc - navH + clamp(targetP) * travel));
-    scrollToTarget(targetY, { duration: 1.1 });
+    scrollToTarget(targetY, immediate ? { immediate: true } : { duration: 1.1 });
   }, []);
 
   // Single unified scroll + ambient rAF driver across all 6 Surabaya road-trip beats.
@@ -1129,6 +1129,27 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
     let lastEmptyShown = false;
     let reducedRendered = false;
 
+    // Remember that the visitor already rode all the way home so coming back to / lands at the house.
+    const END_KEY = "rv-ride-end";
+    let hadEnd = false;
+    try {
+      hadEnd = sessionStorage.getItem(END_KEY) === "1" && !window.location.hash;
+    } catch {}
+    let endSaved = hadEnd;
+    let armed = !hadEnd;
+    const restoreTimers: ReturnType<typeof setTimeout>[] = [];
+    if (hadEnd) {
+      const restore = () => {
+        if (window.scrollY < 8) jumpToProgress(1, true);
+      };
+      restoreTimers.push(setTimeout(restore, 0), setTimeout(restore, 120), setTimeout(restore, 320));
+      restoreTimers.push(
+        setTimeout(() => {
+          armed = true;
+        }, 600),
+      );
+    }
+
     const stopDrive = drive(
       ride,
       (_rawP, velocity, dt) => {
@@ -1139,6 +1160,16 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
         const p = clamp((navH - rect.top) / travel);
         const dp = Math.abs(p - lastP);
         lastP = p;
+
+        try {
+          if (p >= 0.97 && !endSaved) {
+            sessionStorage.setItem(END_KEY, "1");
+            endSaved = true;
+          } else if (p < 0.85 && endSaved && armed) {
+            sessionStorage.removeItem(END_KEY);
+            endSaved = false;
+          }
+        } catch {}
 
         const frame = evaluateRoadtrip(p, reduced);
 
@@ -1441,12 +1472,13 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
 
     return () => {
       stopDrive();
+      for (const t of restoreTimers) clearTimeout(t);
       for (const off of decodeCleanups) off();
       window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointerMove);
       document.documentElement.removeEventListener("pointerleave", onPointerLeave);
     };
-  }, []);
+  }, [jumpToProgress]);
 
   return (
     <section
