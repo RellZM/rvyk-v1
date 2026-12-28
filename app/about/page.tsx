@@ -1,4 +1,5 @@
 import React from "react";
+import AboutMascot from "@/components/AboutMascot";
 import Lanyard from "@/components/lanyard/Lanyard";
 import {
   siTypescript,
@@ -138,24 +139,27 @@ function TechBadge({ tech }: { tech: TechItem }) {
 
 export default function AboutPage() {
   return (
-    <section className="relative flex-1 overflow-y-auto bg-background px-6 py-6 sm:py-16 sm:px-10">
-      <div className="mx-auto max-w-3xl">
-        {/* Mobile/tablet: in flow above the text. lg+: fills the section so the card swings freely (no box edge); only the card itself takes the mouse. */}
-        <div className="relative z-10 -mx-6 h-[380px] sm:-mx-10 xl:pointer-events-none xl:absolute xl:inset-0 xl:mx-0 xl:h-auto">
-          <Lanyard
-            frontImage="/about/card-front.jpg"
-            backImage="/about/card-back-v2.png"
-            cardColor="#ffffff"
-            anchor={0.85}
-            anchorSpanRem={84}
-            size={0.4}
-            strapLength={0.4}
-            passThrough
-          />
-        </div>
+    <section className="relative flex-1 bg-background px-6 py-6 sm:py-16 sm:px-10">
+      {/* Mobile/tablet: in flow above the text. xl+: fills the section so the card swings freely (no box edge); only the card itself takes the mouse. */}
+      <div className="relative z-10 -mx-6 h-[380px] sm:-mx-10 xl:pointer-events-none xl:absolute xl:inset-0 xl:mx-0 xl:h-auto">
+        <Lanyard
+          frontImage="/about/card-front.jpg"
+          backImage="/about/card-back-v2.png"
+          cardColor="#ffffff"
+          anchor={0.9}
+          anchorSpanRem={84}
+          size={0.34}
+          strapLength={0.4}
+          passThrough
+        />
+      </div>
 
-        <div>
-          <div className="min-w-0">
+      <div className="mx-auto max-w-3xl lg:grid lg:max-w-none lg:grid-cols-[11rem_minmax(0,42rem)] lg:justify-center lg:gap-x-10 xl:grid-cols-[11rem_minmax(0,42rem)_11rem]">
+        <AboutMascot />
+
+        <div className="min-w-0">
+          <div>
+            <div className="min-w-0">
             <h1 className="text-5xl font-extrabold tracking-tight text-foreground sm:text-6xl">
               about
               <span className="text-[#6A00FF]">.</span>
@@ -284,6 +288,7 @@ export default function AboutPage() {
               </a>
             ))}
           </div>
+        </div>
         </div>
       </div>
     </section>

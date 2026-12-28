@@ -9,8 +9,8 @@ export const DEFAULT_WORK_ITEMS: FlexCarouselItem[] = [
     alt: "Nulis handwriting notes app",
     description:
       "Handwriting note app for Android tablets with pressure-sensitive stylus support, notebooks, and PDF import and export. All data stays on the device. Built with Kotlin and Jetpack Compose.",
-    href: "https://github.com/RellZM/nulis-notebooks",
-    linkLabel: "View on GitHub",
+    href: "https://nulis-web.vercel.app/",
+    linkLabel: "Visit live site",
   },
   {
     src: "/work/petrolida/petrolida-card-v3.webp",

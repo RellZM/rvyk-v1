@@ -1,38 +1,139 @@
-import type { CSSProperties, ReactNode } from "react";
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import PixelFx from "@/components/fx/PixelFx";
+import SpriteStackCanvas, {
+  type SpriteStackCanvasHandle,
+  type SpriteStackPose,
+} from "@/components/SpriteStackCanvas";
 import { BIKE, BIKE_COLORS, SPOKES, WHEEL_COLORS, toPaths, wheelRows } from "@/components/hero/pixels";
+import {
+  BILLBOARD_WINDOWS,
+  PARK_BUBBLE,
+  ROADTRIP_STOPS,
+  UPRIGHT_SQUASH,
+  evaluateRoadtrip,
+} from "@/components/hero/roadtrip";
+import type { FlexCarouselItem } from "@/components/work/FlexCarousel";
+import { DEFAULT_WORK_ITEMS } from "@/components/work/workItems";
+import { drive, isReducedMotion, scrollToTarget } from "@/lib/scroll/engine";
+import { clamp, range } from "@/lib/scroll/math";
+import type { ProjectedPoint } from "@/lib/sprite-stack";
 
 const BIKE_PATHS = toPaths(BIKE, BIKE_COLORS);
-// Three spoke positions inside one spoke step, so cycling them reads as a clockwise spin.
-const WHEEL_FRAMES = [0, 1, 2].map((i) => toPaths(wheelRows(9, (i * 2 * Math.PI) / SPOKES / 3), WHEEL_COLORS));
-const FRAME_S = 0.27;
+const STATIC_WHEEL_PATHS = toPaths(wheelRows(9, 0), WHEEL_COLORS);
 
-// Skyline [x, width, height], bottom-aligned in each tile. Units are city pixels.
-const FAR = { w: 160, h: 44, blocks: [[0, 14, 18], [14, 10, 26], [26, 16, 14], [44, 8, 30], [54, 18, 20], [74, 12, 24], [88, 9, 15], [116, 14, 22], [132, 10, 28], [144, 16, 17]] };
-const NEAR = { w: 128, h: 34, blocks: [[0, 18, 22], [20, 12, 30], [34, 20, 16], [62, 14, 26], [80, 20, 20], [102, 10, 28], [114, 14, 18]] };
+// Skyline [x, width, height], bottom-aligned in each tile (city pixel units).
+const FAR = {
+  w: 160,
+  h: 44,
+  blocks: [
+    [0, 14, 18], [14, 10, 26], [26, 16, 14], [44, 8, 30], [54, 18, 20],
+    [74, 12, 24], [88, 9, 15], [116, 14, 22], [132, 10, 28], [144, 16, 17],
+  ],
+};
+const NEAR = {
+  w: 128,
+  h: 34,
+  blocks: [
+    [0, 18, 22], [20, 12, 30], [34, 20, 16], [62, 14, 26], [80, 20, 20],
+    [102, 10, 28], [114, 14, 18],
+  ],
+};
 const DASH_W = 32;
+
+// 1x art-pixel stage for Aerox (bounds 72x25x53); extra headroom accommodates upright & +90° front-facing view.
+const AEROX_STAGE = [90, 82] as const;
+const AEROX_ORIGIN = [45, 65] as const;
+const DEFAULT_MUFFLER_ART = [10.5, 55] as const;
+
+const INITIAL_POSE: SpriteStackPose = {
+  yaw: 0,
+  roll: 0,
+  pitch: -0.4,
+  squash: UPRIGHT_SQUASH,
+  lift: 1,
+  wheelPhase: 0,
+  parts: { wheel_f: { angleDeg: 0 } },
+};
+
+const REDUCED_POSE: SpriteStackPose = {
+  yaw: 4,
+  roll: 0,
+  pitch: 0,
+  squash: UPRIGHT_SQUASH,
+  lift: 1,
+  wheelPhase: 0,
+  parts: { wheel_f: { angleDeg: 0 } },
+};
+
+const REDUCED_PARK_POSE: SpriteStackPose = {
+  yaw: 0,
+  roll: 0,
+  pitch: 0,
+  squash: UPRIGHT_SQUASH,
+  lift: 1,
+  wheelPhase: 0,
+  parts: { wheel_f: { angleDeg: 0 } },
+};
+
+function readScaleTier(): { scale: number; isDesktop: boolean } {
+  if (typeof window === "undefined") return { scale: 5, isDesktop: true };
+  const w = window.innerWidth;
+  if (w >= 1680) return { scale: 6, isDesktop: true };
+  if (w >= 1024) return { scale: 5, isDesktop: true };
+  if (w >= 640) return { scale: 4, isDesktop: false };
+  return { scale: 3, isDesktop: false };
+}
+
+function calcCityPx(): number {
+  if (typeof window === "undefined") return 4;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  return w >= 1024 ? Math.max(4, Math.min(w * 0.0022, h * 0.0042)) : 3;
+}
 
 function Pixels({ paths }: { paths: { fill: string; d: string }[] }) {
   return paths.map((p, i) => <path key={i} d={p.d} style={{ fill: p.fill }} />);
 }
 
-/** A tile repeated enough times to cover a 4K screen, sliding left by exactly one tile per loop. */
-function Strip({ w, h, seconds, className, children }: { w: number; h: number; seconds: number; className?: string; children: ReactNode }) {
-  const copies = Math.ceil(4000 / (w * 3)) + 1;
-  const style = {
-    "--tile": `calc(${w} * var(--px))`,
-    width: `calc(${w * copies} * var(--px))`,
-    height: `calc(${h} * var(--px))`,
-    animationDuration: `${seconds}s`,
-  } as CSSProperties;
+function TiledStrip({
+  w,
+  h,
+  className,
+  panRef,
+  children,
+}: {
+  w: number;
+  h: number;
+  className?: string;
+  panRef: React.RefObject<HTMLDivElement | null>;
+  children: ReactNode;
+}) {
+  const copies = Math.ceil(4000 / (w * 3)) + 2;
   return (
-    <svg className={`hero-scroll absolute left-0 ${className ?? ""}`} style={style} viewBox={`0 0 ${w * copies} ${h}`} shapeRendering="crispEdges">
-      {Array.from({ length: copies }, (_, i) => (
-        <g key={i} transform={`translate(${i * w} 0)`}>
-          {children}
-        </g>
-      ))}
-    </svg>
+    <div
+      ref={panRef}
+      className={`absolute left-0 will-change-transform ${className ?? ""}`}
+      style={{
+        width: `calc(${w * copies} * var(--px))`,
+        height: `calc(${h} * var(--px))`,
+      }}
+    >
+      <svg
+        className="h-full w-full"
+        viewBox={`0 0 ${w * copies} ${h}`}
+        shapeRendering="crispEdges"
+      >
+        {Array.from({ length: copies }, (_, i) => (
+          <g key={i} transform={`translate(${i * w} 0)`}>
+            {children}
+          </g>
+        ))}
+      </svg>
+    </div>
   );
 }
 
@@ -40,123 +141,1623 @@ function Skyline({ tile, fill, windows }: { tile: typeof FAR; fill: string; wind
   return tile.blocks.map(([x, w, h]) => (
     <g key={x}>
       <rect x={x} y={tile.h - h} width={w} height={h} style={{ fill }} />
-      {windows && <rect x={x + 2} y={tile.h - h + 2} width={w - 4} height={h - 4} fill="url(#hero-windows)" />}
+      {windows && (
+        <rect x={x + 2} y={tile.h - h + 2} width={w - 4} height={h - 4} fill="url(#hero-windows)" />
+      )}
     </g>
   ));
 }
 
-function Scene() {
-  return (
-    <div className="pointer-events-none absolute inset-0" aria-hidden>
-      <svg className="absolute h-0 w-0">
-        <pattern id="hero-windows" width="8" height="8" patternUnits="userSpaceOnUse">
-          <rect x="1" y="1" width="2" height="2" style={{ fill: "var(--city-window)" }} />
-          <rect x="5" y="1" width="2" height="2" style={{ fill: "var(--city-window-off)" }} />
-          <rect x="1" y="5" width="2" height="2" style={{ fill: "var(--city-window-off)" }} />
-          <rect x="5" y="5" width="2" height="2" style={{ fill: "var(--city-window)" }} />
-        </pattern>
-      </svg>
-      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_35%,var(--sky-glow))]" />
-      {/* moon at night, sun in light mode */}
-      <svg className="absolute left-[14%] top-[16%] hidden w-[calc(12*var(--px))] lg:block" viewBox="0 0 12 12" shapeRendering="crispEdges">
-        <path d="M4 0h4v1h2v1h1v2h1v4h-1v2h-1v1h-2v1h-4v-1h-2v-1h-1v-2h-1v-4h1v-2h1v-1h2z" style={{ fill: "var(--sky-orb)" }} />
-      </svg>
-
-      <Strip w={FAR.w} h={FAR.h} seconds={30} className="bottom-[var(--road-h)]">
-        <Skyline tile={FAR} fill="var(--city-far)" />
-        {/* Tugu Pahlawan */}
-        <rect x={98} y={41} width={12} height={3} style={{ fill: "var(--city-far)" }} />
-        <rect x={101} y={10} width={6} height={31} style={{ fill: "var(--city-far)" }} />
-        <rect x={102} y={4} width={4} height={6} style={{ fill: "var(--city-far)" }} />
-        <rect x={103} y={1} width={2} height={3} style={{ fill: "var(--city-far)" }} />
-      </Strip>
-
-      <Strip w={NEAR.w} h={NEAR.h} seconds={9} className="bottom-[var(--road-h)]">
-        <Skyline tile={NEAR} fill="var(--city-near)" windows />
-        {/* street lamp */}
-        <rect x={57} y={12} width={1} height={22} style={{ fill: "var(--city-near)" }} />
-        <rect x={57} y={12} width={4} height={1} style={{ fill: "var(--city-near)" }} />
-        <rect x={60} y={13} width={1} height={1} style={{ fill: "var(--city-window)" }} />
-      </Strip>
-
-      <div className="absolute inset-x-0 bottom-0 bg-[var(--road)]" style={{ height: "var(--road-h)", borderTop: "calc(2 * var(--px)) solid var(--road-curb)" }}>
-        <Strip w={DASH_W} h={1} seconds={0.45} className="top-[calc(3*var(--px))]">
-          <rect width={14} height={1} style={{ fill: "var(--road-line)" }} />
-        </Strip>
-      </div>
-    </div>
-  );
-}
-
-function Scooter() {
+function FallbackScooter({ scale }: { scale: number }) {
   return (
     <svg
-      className="relative w-[calc(72*var(--bpx))] h-[calc(53*var(--bpx))] max-w-full shrink-0"
+      width={72 * scale}
+      height={53 * scale}
       viewBox="0 0 72 53"
       shapeRendering="crispEdges"
-      aria-hidden
+      aria-hidden="true"
+      className="block max-w-full"
+      style={{ marginBottom: `${9 * scale}px` }}
     >
       {[5, 49].map((x) => (
         <g key={x} transform={`translate(${x} 35)`}>
-          {WHEEL_FRAMES.map((frame, i) => (
-            <g key={i} className="hero-frame" style={{ animationDuration: `${FRAME_S}s`, animationDelay: `${-(((3 - i) % 3) * FRAME_S) / 3}s` }}>
-              <Pixels paths={frame} />
-            </g>
-          ))}
+          <Pixels paths={STATIC_WHEEL_PATHS} />
         </g>
       ))}
-      <g className="hero-bob">
-        <Pixels paths={BIKE_PATHS} />
+      <Pixels paths={BIKE_PATHS} />
+    </svg>
+  );
+}
+
+function StreetLampPost({ className, flip = false }: { className?: string; flip?: boolean }) {
+  return (
+    <svg
+      className={`pointer-events-none select-none ${className ?? ""}`}
+      viewBox="0 0 24 120"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+      style={flip ? { transform: "scaleX(-1)" } : undefined}
+    >
+      {/* Subtle warm pixel light cone in dark mode only */}
+      <polygon
+        points="13,14 21,14 24,120 8,120"
+        className="fill-[#ffd166] opacity-[0.09] in-data-[theme=light]:hidden"
+      />
+      {/* Pole shaft with crisp 1px pixel shading */}
+      <rect
+        x="4"
+        y="8"
+        width="3"
+        height="112"
+        className="fill-[#2b2547] in-data-[theme=light]:fill-[#6e655b]"
+      />
+      <rect
+        x="5"
+        y="8"
+        width="1"
+        height="112"
+        className="fill-[#4d4475] in-data-[theme=light]:fill-[#9c9286]"
+      />
+      {/* Stepped concrete/iron base plinth */}
+      <rect
+        x="2"
+        y="104"
+        width="7"
+        height="16"
+        className="fill-[#1f1a36] in-data-[theme=light]:fill-[#574f47]"
+      />
+      <rect
+        x="3"
+        y="102"
+        width="5"
+        height="2"
+        className="fill-[#3b335c] in-data-[theme=light]:fill-[#7d7368]"
+      />
+      {/* Overhanging arm & pixel fixture hood */}
+      <rect
+        x="5"
+        y="8"
+        width="13"
+        height="2"
+        className="fill-[#3b335c] in-data-[theme=light]:fill-[#6e655b]"
+      />
+      <rect
+        x="7"
+        y="10"
+        width="2"
+        height="2"
+        className="fill-[#2b2547] in-data-[theme=light]:fill-[#574f47]"
+      />
+      <rect
+        x="13"
+        y="10"
+        width="8"
+        height="2"
+        className="fill-[#1f1a36] in-data-[theme=light]:fill-[#474039]"
+      />
+      {/* Glowing lamp lens */}
+      <rect
+        x="14"
+        y="12"
+        width="6"
+        height="2"
+        className="fill-[#fff2bd] in-data-[theme=light]:fill-[#f4ede0]"
+      />
+      <rect
+        x="13"
+        y="14"
+        width="8"
+        height="2"
+        className="fill-[#ffd166] opacity-55 in-data-[theme=light]:hidden"
+      />
+    </svg>
+  );
+}
+
+const HOUSE_ROOF_STEPS = Array.from({ length: 22 }, (_, i) => i);
+
+/** Full-height pixel-art house anchored at right-0 bottom-0 (z-[45]), single sloped roof rising right. */
+function PixelHouse({ className }: { className?: string }) {
+  return (
+    <svg
+      className={`block select-none transition-[filter] duration-200 group-hover:drop-shadow-[0_0_20px_rgba(255,209,102,0.34)] group-focus-visible:drop-shadow-[0_0_20px_rgba(255,209,102,0.46)] motion-reduce:transition-none ${className ?? ""}`}
+      viewBox="0 0 132 100"
+      preserveAspectRatio="xMinYMax slice"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
+      {/* Left ground contact shadow grounding the house onto the road */}
+      <rect x="0" y="96" width="6" height="4" fill="rgba(6,5,16,0.38)" />
+
+      {/* Main plaster/brick wall body (lower rectangle + rising upper wall under sloped roof) */}
+      <rect
+        x="5"
+        y="48"
+        width="127"
+        height="47"
+        className="fill-[#1a172b] in-data-[theme=light]:fill-[#efe5d2]"
+      />
+      {HOUSE_ROOF_STEPS.slice(1).map((i) => (
+        <rect
+          key={`wall-${i}`}
+          x={i * 6}
+          y={48 - i * 2}
+          width={132 - i * 6}
+          height={2}
+          className="fill-[#1a172b] in-data-[theme=light]:fill-[#efe5d2]"
+        />
+      ))}
+
+      {/* Subtle secondary plaster band & left wall edge depth shade */}
+      <rect
+        x="5"
+        y="48"
+        width="3"
+        height="47"
+        className="fill-[#121021] in-data-[theme=light]:fill-[#d4c3a7]"
+      />
+      <rect
+        x="8"
+        y="84"
+        width="124"
+        height="11"
+        className="fill-[#221d38] in-data-[theme=light]:fill-[#e5d8c0]"
+      />
+
+      {/* Crisp pixel brick & plaster texture accents */}
+      <rect x="9" y="54" width="6" height="2" className="fill-[#282240] in-data-[theme=light]:fill-[#dfd0b6]" />
+      <rect x="11" y="56" width="4" height="2" className="fill-[#231d38] in-data-[theme=light]:fill-[#e6d9c2]" />
+      <rect x="33" y="48" width="6" height="2" className="fill-[#282240] in-data-[theme=light]:fill-[#dfd0b6]" />
+      <rect x="52" y="40" width="7" height="2" className="fill-[#282240] in-data-[theme=light]:fill-[#dfd0b6]" />
+      <rect x="56" y="42" width="5" height="2" className="fill-[#231d38] in-data-[theme=light]:fill-[#e6d9c2]" />
+      <rect x="76" y="52" width="6" height="2" className="fill-[#282240] in-data-[theme=light]:fill-[#dfd0b6]" />
+      <rect x="78" y="54" width="4" height="2" className="fill-[#231d38] in-data-[theme=light]:fill-[#e6d9c2]" />
+      <rect x="35" y="87" width="7" height="2" className="fill-[#2d264a] in-data-[theme=light]:fill-[#d6c4a7]" />
+      <rect x="40" y="89" width="5" height="2" className="fill-[#282240] in-data-[theme=light]:fill-[#dfd0b6]" />
+      <rect x="64" y="88" width="8" height="2" className="fill-[#2d264a] in-data-[theme=light]:fill-[#d6c4a7]" />
+      <rect x="96" y="78" width="7" height="2" className="fill-[#282240] in-data-[theme=light]:fill-[#dfd0b6]" />
+      <rect x="108" y="60" width="8" height="2" className="fill-[#282240] in-data-[theme=light]:fill-[#dfd0b6]" />
+      <rect x="112" y="34" width="7" height="2" className="fill-[#282240] in-data-[theme=light]:fill-[#dfd0b6]" />
+
+      {/* Under-eave shadow cast onto upper wall */}
+      {HOUSE_ROOF_STEPS.map((i) => (
+        <rect
+          key={`eave-sh-${i}`}
+          x={Math.max(5, i * 6)}
+          y={48 - i * 2}
+          width={8}
+          height={2}
+          className="fill-[#0e0b1a] in-data-[theme=light]:fill-[#bfa98a]"
+        />
+      ))}
+
+      {/* Single pitched pixel roof rising cleanly from left eave (x=0,y=40) to top-right (x=132,y=0) */}
+      {HOUSE_ROOF_STEPS.map((i) => (
+        <g key={`roof-${i}`}>
+          <rect
+            x={i * 6}
+            y={40 - i * 2}
+            width={8}
+            height={8}
+            className="fill-[#3b2854] in-data-[theme=light]:fill-[#c85a38]"
+          />
+          <rect
+            x={i * 6}
+            y={40 - i * 2}
+            width={6}
+            height={2}
+            className="fill-[#62458a] in-data-[theme=light]:fill-[#de7350]"
+          />
+          <rect
+            x={i * 6 + 1}
+            y={43 - i * 2}
+            width={5}
+            height={1}
+            className="fill-[#4d356e] in-data-[theme=light]:fill-[#b0492a]"
+          />
+          <rect
+            x={i * 6}
+            y={46 - i * 2}
+            width={8}
+            height={2}
+            className="fill-[#221633] in-data-[theme=light]:fill-[#8c361e]"
+          />
+        </g>
+      ))}
+
+      {/* Stone foundation plinth */}
+      <rect
+        x="4"
+        y="95"
+        width="128"
+        height="5"
+        className="fill-[#131021] in-data-[theme=light]:fill-[#8a7e70]"
+      />
+      <rect
+        x="4"
+        y="95"
+        width="128"
+        height="1"
+        className="fill-[#352e52] in-data-[theme=light]:fill-[#ab9f8f]"
+      />
+      <rect x="40" y="96" width="1" height="4" className="fill-[#241f3b] in-data-[theme=light]:fill-[#6e6458]" />
+      <rect x="62" y="96" width="1" height="4" className="fill-[#241f3b] in-data-[theme=light]:fill-[#6e6458]" />
+      <rect x="86" y="96" width="1" height="4" className="fill-[#241f3b] in-data-[theme=light]:fill-[#6e6458]" />
+      <rect x="110" y="96" width="1" height="4" className="fill-[#241f3b] in-data-[theme=light]:fill-[#6e6458]" />
+
+      {/* Warm porch lamp directly above left front door */}
+      <polygon
+        points="16,56 26,56 32,74 10,74"
+        className="fill-[#ffd166] opacity-15 transition-opacity duration-200 group-hover:opacity-40 group-focus-visible:opacity-45 in-data-[theme=light]:opacity-0 in-data-[theme=light]:group-hover:opacity-25"
+      />
+      <rect
+        x="15"
+        y="50"
+        width="12"
+        height="8"
+        className="fill-[#ffd166] opacity-25 transition-opacity duration-200 group-hover:opacity-70 group-focus-visible:opacity-75 in-data-[theme=light]:opacity-0 in-data-[theme=light]:group-hover:opacity-45"
+      />
+      <rect x="18" y="51" width="6" height="2" className="fill-[#121021] in-data-[theme=light]:fill-[#4a3e35]" />
+      <rect
+        x="19"
+        y="53"
+        width="4"
+        height="3"
+        className="fill-[#fff2bd] transition-colors duration-200 group-hover:fill-white in-data-[theme=light]:fill-[#fff4d1]"
+      />
+      <rect x="20" y="56" width="2" height="1" className="fill-[#ffd166] in-data-[theme=light]:fill-[#8a7c6d]" />
+
+      {/* Left front door facing the street (warm hover/focus welcome glow) */}
+      <rect
+        x="10"
+        y="58"
+        width="22"
+        height="37"
+        className="fill-[#ffd166] opacity-0 transition-opacity duration-200 group-hover:opacity-28 group-focus-visible:opacity-32"
+      />
+      <rect x="12" y="60" width="18" height="35" className="fill-[#100d1c] in-data-[theme=light]:fill-[#4a3224]" />
+      {/* Glowing transom window above door */}
+      <rect
+        x="14"
+        y="62"
+        width="14"
+        height="3"
+        className="fill-[#ffd166] transition-colors duration-200 group-hover:fill-[#fff8d6] group-focus-visible:fill-[#fff8d6] in-data-[theme=light]:fill-[#a9def0] in-data-[theme=light]:group-hover:fill-[#ffe082]"
+      />
+      <rect x="20" y="62" width="2" height="3" className="fill-[#100d1c] in-data-[theme=light]:fill-[#4a3224]" />
+      {/* Wooden door panels */}
+      <rect
+        x="14"
+        y="66"
+        width="14"
+        height="29"
+        className="fill-[#4d2f2b] transition-colors duration-200 group-hover:fill-[#704334] group-focus-visible:fill-[#704334] in-data-[theme=light]:fill-[#8c5233] in-data-[theme=light]:group-hover:fill-[#a6623d]"
+      />
+      <rect
+        x="16"
+        y="69"
+        width="10"
+        height="9"
+        className="fill-[#633e36] transition-colors duration-200 group-hover:fill-[#8f5742] group-focus-visible:fill-[#8f5742] in-data-[theme=light]:fill-[#a86844] in-data-[theme=light]:group-hover:fill-[#c47c52]"
+      />
+      <rect
+        x="16"
+        y="81"
+        width="10"
+        height="11"
+        className="fill-[#633e36] transition-colors duration-200 group-hover:fill-[#8f5742] group-focus-visible:fill-[#8f5742] in-data-[theme=light]:fill-[#a86844] in-data-[theme=light]:group-hover:fill-[#c47c52]"
+      />
+      {/* Brass doorknob */}
+      <rect x="25" y="79" width="2" height="2" className="fill-[#f5c842] group-hover:fill-[#fff2bd]" />
+      {/* Concrete doorstep */}
+      <rect x="9" y="95" width="24" height="2" className="fill-[#4a4369] in-data-[theme=light]:fill-[#c7bba8]" />
+      <rect x="8" y="97" width="26" height="3" className="fill-[#322c4a] in-data-[theme=light]:fill-[#a69a88]" />
+
+      {/* Small potted pixel plant beside left front doorstep */}
+      <rect x="6" y="92" width="4" height="3" className="fill-[#8c4a32] in-data-[theme=light]:fill-[#b85a3a]" />
+      <rect x="7" y="88" width="2" height="4" className="fill-[#2f7d57] in-data-[theme=light]:fill-[#3e8e5c]" />
+      <rect x="6" y="89" width="4" height="2" className="fill-[#45a373] in-data-[theme=light]:fill-[#52ab71]" />
+
+      {/* Large 4-pane pixel window to the RIGHT of the door */}
+      <rect
+        x="35"
+        y="51"
+        width="40"
+        height="32"
+        className="fill-[#ffd166] opacity-18 transition-opacity duration-200 group-hover:opacity-50 group-focus-visible:opacity-55 in-data-[theme=light]:opacity-0 in-data-[theme=light]:group-hover:opacity-40"
+      />
+      <rect x="38" y="54" width="34" height="26" className="fill-[#100d1c] in-data-[theme=light]:fill-[#5c4738]" />
+      <rect
+        x="40"
+        y="56"
+        width="30"
+        height="22"
+        className="fill-[#ffd166] transition-colors duration-200 group-hover:fill-[#fff2bd] group-focus-visible:fill-[#fff2bd] in-data-[theme=light]:fill-[#8ecae6] in-data-[theme=light]:group-hover:fill-[#ffe082]"
+      />
+      {/* Glass sheen highlights across the 4 panes */}
+      <rect x="42" y="58" width="5" height="4" className="fill-[#fff2bd] in-data-[theme=light]:fill-[#d8f3ff]" />
+      <rect x="59" y="58" width="4" height="3" className="fill-[#fff2bd] in-data-[theme=light]:fill-[#d8f3ff]" />
+      <rect x="42" y="70" width="6" height="4" className="fill-[#ffe699] in-data-[theme=light]:fill-[#f4ede0]" />
+      <rect x="60" y="71" width="7" height="5" className="fill-[#ffe699] in-data-[theme=light]:fill-[#f4ede0]" />
+      {/* 4-pane mullions (vertical + horizontal crossbars) */}
+      <rect x="54" y="56" width="2" height="22" className="fill-[#100d1c] in-data-[theme=light]:fill-[#5c4738]" />
+      <rect x="40" y="66" width="30" height="2" className="fill-[#100d1c] in-data-[theme=light]:fill-[#5c4738]" />
+      {/* Window sill & shadow */}
+      <rect x="36" y="80" width="38" height="3" className="fill-[#473f6b] in-data-[theme=light]:fill-[#b59f84]" />
+      <rect x="38" y="83" width="34" height="1" className="fill-[#100d1c] in-data-[theme=light]:fill-[#917e66]" />
+
+      {/* Upper studio clerestory window under rising right roof (visible on desktop) */}
+      <rect
+        x="82"
+        y="32"
+        width="24"
+        height="12"
+        className="fill-[#ffd166] opacity-14 transition-opacity duration-200 group-hover:opacity-45 group-focus-visible:opacity-45 in-data-[theme=light]:opacity-0"
+      />
+      <rect x="84" y="34" width="20" height="9" className="fill-[#100d1c] in-data-[theme=light]:fill-[#5c4738]" />
+      <rect
+        x="86"
+        y="36"
+        width="16"
+        height="5"
+        className="fill-[#ffc857] transition-colors duration-200 group-hover:fill-[#fff2bd] in-data-[theme=light]:fill-[#8ecae6] in-data-[theme=light]:group-hover:fill-[#ffe082]"
+      />
+      <rect x="93" y="36" width="2" height="5" className="fill-[#100d1c] in-data-[theme=light]:fill-[#5c4738]" />
+      <rect x="83" y="43" width="22" height="2" className="fill-[#473f6b] in-data-[theme=light]:fill-[#b59f84]" />
+
+      {/* Cozy second lower window on far right wall (visible on wide desktop) */}
+      <rect x="84" y="56" width="16" height="18" className="fill-[#100d1c] in-data-[theme=light]:fill-[#5c4738]" />
+      <rect
+        x="86"
+        y="58"
+        width="12"
+        height="14"
+        className="fill-[#ffc857] transition-colors duration-200 group-hover:fill-[#fff2bd] in-data-[theme=light]:fill-[#8ecae6] in-data-[theme=light]:group-hover:fill-[#ffe082]"
+      />
+      <rect x="87" y="59" width="4" height="3" className="fill-[#fff2bd] in-data-[theme=light]:fill-[#d8f3ff]" />
+      <rect x="86" y="64" width="12" height="2" className="fill-[#100d1c] in-data-[theme=light]:fill-[#5c4738]" />
+      <rect x="82" y="74" width="20" height="2" className="fill-[#473f6b] in-data-[theme=light]:fill-[#b59f84]" />
+    </svg>
+  );
+}
+
+/** Pixel-art standing rider matching Aerox palette: white helmet, dark visor, #6a00ff jacket, #4c628e denim, white sneakers. */
+function PixelRiderStanding({
+  svgRef,
+  scale,
+}: {
+  svgRef: React.RefObject<SVGSVGElement | null>;
+  scale: number;
+}) {
+  return (
+    <svg
+      ref={svgRef}
+      data-pose="stand"
+      width={18 * scale}
+      height={44 * scale}
+      viewBox="0 0 18 44"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+      className="block select-none [&[data-pose=stand]_.pose-stand]:inline [&[data-pose=step-a]_.pose-a]:inline [&[data-pose=step-b]_.pose-b]:inline"
+    >
+      {/* Ground contact shadow under sneakers */}
+      <rect x="3" y="42" width="12" height="2" fill="rgba(6,5,16,0.38)" />
+
+      {/* White helmet with violet stripe & dark reflective visor (facing right) */}
+      <rect x="6" y="1" width="6" height="1" style={{ fill: "var(--bike-line)" }} />
+      <rect x="5" y="2" width="8" height="1" style={{ fill: "var(--bike-line)" }} />
+      <rect x="4" y="3" width="10" height="8" style={{ fill: "var(--bike-line)" }} />
+      <rect x="5" y="11" width="8" height="1" style={{ fill: "var(--bike-line)" }} />
+      {/* Helmet white shell */}
+      <rect x="6" y="2" width="6" height="1" fill="#eeecf6" />
+      <rect x="5" y="3" width="8" height="8" fill="#eeecf6" />
+      <rect x="6" y="10" width="6" height="1" fill="#d8d4e8" />
+      {/* Violet racing stripe across helmet crown */}
+      <rect x="7" y="2" width="3" height="2" fill="#6a00ff" />
+      <rect x="6" y="4" width="3" height="2" fill="#6a00ff" />
+      {/* Dark visor + specular glint */}
+      <rect x="9" y="5" width="4" height="4" fill="#17122b" />
+      <rect x="11" y="6" width="1" height="2" fill="#7d8cff" />
+
+      {/* Neck & purple jacket torso */}
+      <rect x="6" y="12" width="6" height="1" style={{ fill: "var(--bike-line)" }} />
+      <rect x="7" y="12" width="4" height="1" fill="#4b06b0" />
+      <rect x="4" y="13" width="10" height="13" style={{ fill: "var(--bike-line)" }} />
+      <rect x="5" y="14" width="8" height="11" fill="#6a00ff" />
+      <rect x="5" y="14" width="2" height="11" fill="#4b06b0" />
+      <rect x="11" y="15" width="1" height="9" fill="#8533ff" />
+      <rect x="5" y="24" width="8" height="1" fill="#3a058a" />
+
+      {/* Pose 1: Standing relaxed facing right */}
+      <g className="pose-stand hidden">
+        {/* Relaxed arm by side + dark glove */}
+        <rect x="6" y="16" width="3" height="8" fill="#4b06b0" />
+        <rect x="7" y="16" width="2" height="7" fill="#6a00ff" />
+        <rect x="7" y="23" width="2" height="2" fill="#1d1b26" />
+        {/* Slate denim jeans (two straight legs) */}
+        <rect x="4" y="26" width="10" height="13" style={{ fill: "var(--bike-line)" }} />
+        <rect x="5" y="26" width="3" height="13" fill="#36486b" />
+        <rect x="9" y="26" width="4" height="13" fill="#4c628e" />
+        <rect x="10" y="27" width="1" height="11" fill="#5e77a8" />
+        {/* White sneakers with dark sole */}
+        <rect x="4" y="39" width="5" height="4" style={{ fill: "var(--bike-line)" }} />
+        <rect x="5" y="39" width="4" height="2" fill="#f4f6ff" />
+        <rect x="5" y="41" width="4" height="1" fill="#1d1b26" />
+        <rect x="9" y="39" width="6" height="4" style={{ fill: "var(--bike-line)" }} />
+        <rect x="10" y="39" width="4" height="2" fill="#f4f6ff" />
+        <rect x="10" y="41" width="4" height="1" fill="#1d1b26" />
+      </g>
+
+      {/* Pose 2: Walk stride A (front leg forward, back leg trailing) */}
+      <g className="pose-a hidden">
+        {/* Swinging arm forward */}
+        <rect x="8" y="16" width="4" height="7" fill="#6a00ff" />
+        <rect x="10" y="22" width="2" height="2" fill="#1d1b26" />
+        {/* Trailing left leg */}
+        <rect x="3" y="26" width="6" height="12" style={{ fill: "var(--bike-line)" }} />
+        <rect x="4" y="26" width="4" height="12" fill="#36486b" />
+        <rect x="2" y="38" width="6" height="4" style={{ fill: "var(--bike-line)" }} />
+        <rect x="3" y="38" width="4" height="2" fill="#f4f6ff" />
+        <rect x="3" y="40" width="4" height="1" fill="#1d1b26" />
+        {/* Leading right leg */}
+        <rect x="9" y="26" width="6" height="13" style={{ fill: "var(--bike-line)" }} />
+        <rect x="10" y="26" width="4" height="13" fill="#4c628e" />
+        <rect x="11" y="27" width="1" height="11" fill="#5e77a8" />
+        <rect x="10" y="39" width="6" height="4" style={{ fill: "var(--bike-line)" }} />
+        <rect x="11" y="39" width="4" height="2" fill="#f4f6ff" />
+        <rect x="11" y="41" width="4" height="1" fill="#1d1b26" />
+      </g>
+
+      {/* Pose 3: Walk stride B (alternating stride) */}
+      <g className="pose-b hidden">
+        {/* Swinging arm back */}
+        <rect x="5" y="16" width="4" height="7" fill="#4b06b0" />
+        <rect x="5" y="22" width="2" height="2" fill="#1d1b26" />
+        {/* Leading back-shaded leg */}
+        <rect x="9" y="26" width="6" height="13" style={{ fill: "var(--bike-line)" }} />
+        <rect x="10" y="26" width="4" height="13" fill="#36486b" />
+        <rect x="10" y="39" width="6" height="4" style={{ fill: "var(--bike-line)" }} />
+        <rect x="11" y="39" width="4" height="2" fill="#f4f6ff" />
+        <rect x="11" y="41" width="4" height="1" fill="#1d1b26" />
+        {/* Trailing near leg */}
+        <rect x="3" y="26" width="6" height="12" style={{ fill: "var(--bike-line)" }} />
+        <rect x="4" y="26" width="4" height="12" fill="#4c628e" />
+        <rect x="5" y="27" width="1" height="10" fill="#5e77a8" />
+        <rect x="2" y="38" width="6" height="4" style={{ fill: "var(--bike-line)" }} />
+        <rect x="3" y="38" width="4" height="2" fill="#f4f6ff" />
+        <rect x="3" y="40" width="4" height="1" fill="#1d1b26" />
       </g>
     </svg>
   );
 }
 
-export default function Hero() {
+/** Crisp pixel-art roadside LED billboard with top pixel floodlights & flush stepped trapezoid bracket. */
+function RoadsideBillboardFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="hero relative flex min-h-full flex-col overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 bg-circuit opacity-[0.06]" aria-hidden />
-      <Scene />
-
-      <div className="relative flex flex-1 flex-col gap-6 px-6 pt-10 pb-[calc(var(--road-h)-6*var(--px))] sm:px-10 lg:flex-row-reverse lg:items-end lg:justify-between lg:gap-8">
-        <h1 className="isolate mt-auto mb-[6vh] text-[clamp(2.75rem,17vw,6rem)] sm:text-[clamp(4rem,11vw,6.5rem)] lg:mb-auto lg:mt-[8vh] lg:text-[length:max(4rem,min(7vw,14vh))] font-extrabold leading-[1.06] sm:leading-[0.98] tracking-tight">
-          <span className="block whitespace-nowrap text-[#6A00FF]">Make Your</span>
-          <span className="relative mt-2 sm:mt-2.5 inline-block">
-            <span
-              className="absolute inset-0 -z-10 rounded-sm bg-[#631DC4]"
-              style={{ transform: "rotate(-3.5deg)" }}
-              aria-hidden
-            />
-            <span className="relative px-2.5 py-0.5 sm:px-3 sm:py-1 text-white">Dream</span>
-          </span>
-          <span className="text-white">,</span>
-          <span className="block pt-3 sm:pt-4 text-[clamp(1.75rem,9vw,2.75rem)] sm:text-[clamp(1.85rem,5vw,3rem)] lg:text-[length:max(1.75rem,min(3.2vw,6.4vh))] text-[#6A00FF]">
-            Out Of{" "}
-            <span className="relative inline-block">
-              Nothing.
-              <span
-                className="absolute left-0 right-0 top-[52%] h-[2.5px] sm:h-[3px] lg:h-[max(3px,0.05em)] -translate-y-1/2 bg-white"
-                aria-hidden
-              />
-            </span>
-          </span>
-        </h1>
-
-        <div className="hero-drift relative ml-2 sm:ml-[calc(16*var(--bpx))] lg:ml-0 xl:ml-[calc(20*var(--bpx))]">
-          {/* before the bike so smoke and dust come from behind it; (1, 38) is the muffler tip in BIKE */}
-          <PixelFx name="exhaust" unit="var(--bpx)" at={["1 * var(--bpx)", "38 * var(--bpx)"]} />
-          <Scooter />
-        </div>
+    <div className="relative flex flex-col">
+      {/* Overhead pixel floodlights standing directly on top of the frame */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none mx-8 flex items-end justify-between lg:mx-14"
+      >
+        {[0, 1, 2].map((lamp) => (
+          <svg
+            key={lamp}
+            className="block h-3.5 w-6 lg:h-4 lg:w-7"
+            viewBox="0 0 12 7"
+            shapeRendering="crispEdges"
+          >
+            <rect x="1" y="0" width="10" height="3" className="fill-[#241f3b] in-data-[theme=light]:fill-[#4f473e]" />
+            <rect x="2" y="1" width="8" height="1" className="fill-[#564d80] in-data-[theme=light]:fill-[#7d7266]" />
+            <rect x="2" y="3" width="8" height="1" className="fill-[#fff3cf] in-data-[theme=light]:fill-[#f7ebd2]" />
+            <rect x="5" y="4" width="2" height="3" className="fill-[#4a4270] in-data-[theme=light]:fill-[#5c5247]" />
+          </svg>
+        ))}
       </div>
 
-      <div className="absolute inset-x-0 bottom-[calc(3*var(--px))] flex items-center justify-center font-mono text-[0.6875rem] uppercase tracking-widest text-[var(--road-line)]">
-        <a href="#intro" className="flex items-center gap-1.5 rounded px-2 py-1.5 hover:text-white focus-visible:outline-2 focus-visible:outline-[#6A00FF]">
-          scroll
-          <svg className="hero-cue h-3 w-3" viewBox="0 0 5 4" shapeRendering="crispEdges" aria-hidden>
-            <path d="M0 0h1v1h1v1h1v-1h1v-1h1v1h-1v1h-1v1h-1v-1h-1v-1h-1z" fill="currentColor" />
-          </svg>
-        </a>
+      {/* Main crisp pixel signboard housing (zero rounded corners, bold 4px frame) */}
+      <div className="relative overflow-hidden rounded-none border-4 border-[#4a4270] bg-[#0b0a15]/96 shadow-[6px_6px_0_rgba(4,3,10,0.72)] in-data-[theme=light]:border-[#5c5247] in-data-[theme=light]:bg-[#fbf6ec]/97 in-data-[theme=light]:shadow-[6px_6px_0_rgba(26,18,8,0.2)]">
+        {/* Flush top violet pixel LED trim */}
+        <div aria-hidden="true" className="h-1 w-full bg-[#6A00FF]" />
+
+        {/* 4 corner pixel rivets */}
+        <span aria-hidden="true" className="pointer-events-none absolute left-1.5 top-2.5 h-1.5 w-1.5 bg-[#6a6099] in-data-[theme=light]:bg-[#8c8070]" />
+        <span aria-hidden="true" className="pointer-events-none absolute right-1.5 top-2.5 h-1.5 w-1.5 bg-[#6a6099] in-data-[theme=light]:bg-[#8c8070]" />
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1.5 h-1.5 w-1.5 bg-[#6a6099] in-data-[theme=light]:bg-[#8c8070]" />
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 right-1.5 h-1.5 w-1.5 bg-[#6a6099] in-data-[theme=light]:bg-[#8c8070]" />
+
+        {/* Side pixel frame accent ticks */}
+        <span aria-hidden="true" className="pointer-events-none absolute left-0 top-1/2 h-4 w-1 -translate-y-1/2 bg-[#6A00FF]/70" />
+        <span aria-hidden="true" className="pointer-events-none absolute right-0 top-1/2 h-4 w-1 -translate-y-1/2 bg-[#6A00FF]/70" />
+
+        {/* Display screen body */}
+        {children}
+      </div>
+
+      {/* Flush stepped pixel trapezoid bracket sitting directly under the bottom frame (zero gap) */}
+      <div aria-hidden="true" className="pointer-events-none flex justify-center">
+        <svg
+          className="block h-6 w-[120px] lg:h-8 lg:w-[160px]"
+          viewBox="0 0 40 10"
+          shapeRendering="crispEdges"
+        >
+          {/* Outer pixel outline / stepped trapezoid silhouette */}
+          <rect x="0" y="0" width="40" height="2" className="fill-[#4a4270] in-data-[theme=light]:fill-[#5c5247]" />
+          <rect x="3" y="2" width="34" height="2" className="fill-[#4a4270] in-data-[theme=light]:fill-[#5c5247]" />
+          <rect x="7" y="4" width="26" height="2" className="fill-[#4a4270] in-data-[theme=light]:fill-[#5c5247]" />
+          <rect x="11" y="6" width="18" height="2" className="fill-[#4a4270] in-data-[theme=light]:fill-[#5c5247]" />
+          <rect x="14" y="8" width="12" height="2" className="fill-[#4a4270] in-data-[theme=light]:fill-[#5c5247]" />
+          {/* Inner pixel steel fill */}
+          <rect x="1" y="0" width="38" height="2" className="fill-[#26213d] in-data-[theme=light]:fill-[#7d7367]" />
+          <rect x="4" y="2" width="32" height="2" className="fill-[#26213d] in-data-[theme=light]:fill-[#7d7367]" />
+          <rect x="8" y="4" width="24" height="2" className="fill-[#221d38] in-data-[theme=light]:fill-[#73695e]" />
+          <rect x="12" y="6" width="16" height="2" className="fill-[#1e1933] in-data-[theme=light]:fill-[#695f55]" />
+          <rect x="15" y="8" width="10" height="2" className="fill-[#1b172e] in-data-[theme=light]:fill-[#5e554c]" />
+          {/* Left pixel specular highlight band */}
+          <rect x="15" y="0" width="4" height="10" className="fill-[#3e3761] in-data-[theme=light]:fill-[#9c9184]" />
+          <rect x="16" y="0" width="1" height="10" className="fill-[#595085] in-data-[theme=light]:fill-[#b8ad9e]" />
+          {/* Right pixel shadow edge */}
+          <rect x="23" y="0" width="2" height="10" className="fill-[#141124] in-data-[theme=light]:fill-[#4f473f]" />
+          {/* Pixel flange bolts along top lip */}
+          <rect x="4" y="0" width="2" height="1" className="fill-[#6e649c] in-data-[theme=light]:fill-[#b8ad9e]" />
+          <rect x="34" y="0" width="2" height="1" className="fill-[#6e649c] in-data-[theme=light]:fill-[#b8ad9e]" />
+        </svg>
       </div>
     </div>
+  );
+}
+
+/** Crisp pixel-art steel monopole column rendered in z-[33] behind L6a road surface. */
+function MonopoleColumn() {
+  return (
+    <div className="relative flex h-full w-9 flex-col items-center lg:w-12">
+      {/* Pixelated vertical steel shaft with discrete hard-stop pixel bands */}
+      <svg
+        className="h-full w-full"
+        viewBox="0 0 12 64"
+        preserveAspectRatio="none"
+        shapeRendering="crispEdges"
+      >
+        <rect x="0" y="0" width="12" height="64" className="fill-[#4a4270] in-data-[theme=light]:fill-[#5c5247]" />
+        <rect x="1" y="0" width="10" height="64" className="fill-[#211c36] in-data-[theme=light]:fill-[#70675c]" />
+        <rect x="1" y="0" width="2" height="64" className="fill-[#181429] in-data-[theme=light]:fill-[#5e564d]" />
+        <rect x="3" y="0" width="2" height="64" className="fill-[#352e54] in-data-[theme=light]:fill-[#91867a]" />
+        <rect x="4" y="0" width="1" height="64" className="fill-[#554c82] in-data-[theme=light]:fill-[#b5aa9c]" />
+        <rect x="9" y="0" width="2" height="64" className="fill-[#131021] in-data-[theme=light]:fill-[#4f473f]" />
+      </svg>
+      {/* Mid-column bolted pixel steel flange collar */}
+      <div className="absolute top-[42%] flex h-2.5 w-[calc(100%+8px)] items-center justify-between rounded-none border-2 border-[#4a4270] bg-[#2a2445] px-1 in-data-[theme=light]:border-[#5c5247] in-data-[theme=light]:bg-[#786e63]">
+        <span className="h-1 w-1 bg-[#7369a3] in-data-[theme=light]:bg-[#b8ad9e]" />
+        <span className="h-1 w-1 bg-[#7369a3] in-data-[theme=light]:bg-[#b8ad9e]" />
+      </div>
+      {/* Stepped pixel base plinth anchored cleanly at L6a roadside curb */}
+      <div className="absolute bottom-0 h-3.5 w-[calc(100%+16px)] rounded-none border-2 border-[#4a4270] bg-[#1e1a33] in-data-[theme=light]:border-[#5c5247] in-data-[theme=light]:bg-[#5e554b]" />
+    </div>
+  );
+}
+
+/** Classic high-contrast comic-style rider speech bubble (crisp white + bold black outline). */
+function RiderBubble({ text }: { text: string }) {
+  return (
+    <div className="relative rounded-none border-2 border-[#111111] bg-white px-3 py-2 text-left text-xs leading-snug text-[#111111] shadow-[3px_3px_0_#111111] lg:px-3.5 lg:py-2.5 lg:text-[0.8125rem]">
+      <p className="font-medium text-[#111111]">{text}</p>
+      {/* Downward white arrow with bold black outline directed at rider's helmet */}
+      <span
+        aria-hidden="true"
+        className="absolute left-1/2 top-full -translate-x-1/2 border-x-[8px] border-t-[9px] border-x-transparent border-t-[#111111]"
+      />
+      <span
+        aria-hidden="true"
+        className="absolute left-1/2 top-full -mt-[2.5px] -translate-x-1/2 border-x-[6px] border-t-[7px] border-x-transparent border-t-white"
+      />
+    </div>
+  );
+}
+
+export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items?: FlexCarouselItem[] }) {
+  const topProjects = items.slice(0, 3);
+
+  const [{ scale, isDesktop }, setTier] = useState<{ scale: number; isDesktop: boolean }>({
+    scale: 5,
+    isDesktop: true,
+  });
+  const riderFloor = `calc(${isDesktop ? "11svh" : "9svh"} + ${15 * scale}px)`;
+  const [isParked, setIsParked] = useState<boolean>(false);
+
+  const rideRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const spriteRef = useRef<SpriteStackCanvasHandle>(null);
+  const emptySpriteRef = useRef<SpriteStackCanvasHandle>(null);
+
+  const l0Ref = useRef<HTMLDivElement>(null);
+  const orbRef = useRef<SVGSVGElement>(null);
+  const l1PanRef = useRef<HTMLDivElement>(null);
+  const l2PanRef = useRef<HTMLDivElement>(null);
+  const roadPanRef = useRef<HTMLDivElement>(null);
+  const l3Ref = useRef<HTMLDivElement>(null);
+  const bikeDriftRef = useRef<HTMLDivElement>(null);
+  const riderBikeWrapRef = useRef<HTMLDivElement>(null);
+  const emptyBikeWrapRef = useRef<HTMLDivElement>(null);
+  const riderWrapRef = useRef<HTMLDivElement>(null);
+  const riderSvgRef = useRef<SVGSVGElement>(null);
+  const exhaustAnchorRef = useRef<HTMLDivElement>(null);
+  const headlampRef = useRef<HTMLDivElement>(null);
+  const cueRef = useRef<HTMLDivElement>(null);
+  const parkSceneRef = useRef<HTMLDivElement>(null);
+  const parkLampRef = useRef<HTMLDivElement>(null);
+  const parkHouseLinkRef = useRef<HTMLAnchorElement>(null);
+  const parkBubbleRef = useRef<HTMLDivElement>(null);
+  const parkCtaRef = useRef<HTMLDivElement>(null);
+
+  const billboardRefs = useRef<(HTMLDivElement | null)[]>([null, null, null, null]);
+  const billboardPoleRefs = useRef<(HTMLDivElement | null)[]>([null, null, null, null]);
+  const bubbleRefs = useRef<(HTMLDivElement | null)[]>([null, null, null, null]);
+
+  // Sync integer pixel scale only on breakpoint changes (zero scroll re-renders).
+  useEffect(() => {
+    const update = () => {
+      const next = readScaleTier();
+      setTier((prev) =>
+        prev.scale === next.scale && prev.isDesktop === next.isDesktop ? prev : next,
+      );
+    };
+    update();
+    window.addEventListener("resize", update, { passive: true });
+    return () => window.removeEventListener("resize", update);
+  }, []);
+
+  const syncMuffler = useCallback((points: Record<string, ProjectedPoint>) => {
+    const m = points.muffler;
+    if (m && exhaustAnchorRef.current) {
+      exhaustAnchorRef.current.style.transform = `translate3d(${Math.round(m.x)}px, ${Math.round(m.y)}px, 0)`;
+    }
+  }, []);
+
+  const jumpToProgress = useCallback((targetP: number) => {
+    const ride = rideRef.current;
+    if (!ride) return;
+    const rect = ride.getBoundingClientRect();
+    const vh = window.innerHeight;
+    const navH = stageRef.current
+      ? parseFloat(getComputedStyle(stageRef.current).top) || 48
+      : 48;
+    const rideTopDoc = window.scrollY + rect.top;
+    const travel = Math.max(1, rect.height - (vh - navH));
+    const targetY = Math.max(0, Math.round(rideTopDoc - navH + clamp(targetP) * travel));
+    scrollToTarget(targetY, { duration: 1.1 });
+  }, []);
+
+  // Single unified scroll + ambient rAF driver across all 6 Surabaya road-trip beats.
+  useEffect(() => {
+    const ride = rideRef.current;
+    if (!ride) return;
+
+    // Ensure off-screen billboards, finale CTAs & clickable house are inert immediately on mount before the first rAF tick.
+    for (const el of billboardRefs.current) {
+      if (el) el.inert = true;
+    }
+    if (parkCtaRef.current) {
+      parkCtaRef.current.inert = true;
+    }
+    if (parkHouseLinkRef.current) {
+      parkHouseLinkRef.current.inert = true;
+    }
+
+    const hoverQuery = window.matchMedia("(hover: hover)");
+    let pointerTarget = 0;
+    let pointerCurrent = 0;
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!hoverQuery.matches || isReducedMotion()) return;
+      const vw = window.innerWidth;
+      if (vw <= 0) return;
+      pointerTarget = clamp((e.clientX / vw) * 2 - 1, -1, 1);
+    };
+    const onPointerLeave = () => {
+      pointerTarget = 0;
+    };
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.documentElement.addEventListener("pointerleave", onPointerLeave, { passive: true });
+
+    let cityPx = calcCityPx();
+    let curScale = readScaleTier().scale;
+    let navH = stageRef.current ? parseFloat(getComputedStyle(stageRef.current).top) || 48 : 48;
+    const onResize = () => {
+      cityPx = calcCityPx();
+      curScale = readScaleTier().scale;
+      navH = stageRef.current ? parseFloat(getComputedStyle(stageRef.current).top) || 48 : 48;
+    };
+    window.addEventListener("resize", onResize, { passive: true });
+
+    let elapsed = 0;
+    let ridePhase = 0;
+    let driftCurrent = 0;
+    let speedCurrent = 0;
+    let yawCurrent = 0;
+    let pitchCurrent = -0.4;
+    let squashCurrent = UPRIGHT_SQUASH;
+    let poseInitialized = false;
+    let farTravel = 0;
+    let nearTravel = 0;
+    let roadTravel = 0;
+    let wheelSpin = 0;
+    let lastP = 0;
+    let lastParked = false;
+    let lastEmptyShown = false;
+    let reducedRendered = false;
+
+    const stopDrive = drive(
+      ride,
+      (_rawP, velocity, dt) => {
+        const reduced = isReducedMotion();
+        const rect = ride.getBoundingClientRect();
+        const vh = window.innerHeight;
+        const travel = Math.max(1, rect.height - (vh - navH));
+        const p = clamp((navH - rect.top) / travel);
+        const dp = Math.abs(p - lastP);
+        lastP = p;
+
+        const frame = evaluateRoadtrip(p, reduced);
+
+        if (!poseInitialized) {
+          poseInitialized = true;
+          speedCurrent = frame.speedFactor;
+          yawCurrent = frame.aerox.yaw;
+          pitchCurrent = frame.aerox.pitch;
+          squashCurrent = frame.aerox.squash;
+        }
+
+        // Sync reduced-motion static pose flip once when entering/leaving Beat 6 parking.
+        const nextParked = p >= 0.895;
+        if (nextParked !== lastParked) {
+          lastParked = nextParked;
+          reducedRendered = false;
+          setIsParked(nextParked);
+        }
+
+        // 1. Ambient & scroll-coupled road/skyline movement with exponential velocity & pose damping
+        if (!reduced) {
+          reducedRendered = false;
+          elapsed += dt;
+
+          const speedDamp = 1 - Math.exp(-5.0 * dt);
+          speedCurrent += (frame.speedFactor - speedCurrent) * speedDamp;
+          if (frame.speedFactor === 0 && speedCurrent < 0.004) {
+            speedCurrent = 0;
+          }
+
+          const boost =
+            1 +
+            Math.min(2.2, Math.abs(velocity) * 0.025 + dp * 32) * (speedCurrent * speedCurrent);
+          const move = speedCurrent * boost;
+
+          if (move > 0) {
+            ridePhase += dt * clamp(speedCurrent, 0, 1.35);
+            farTravel = (farTravel + dt * 16 * move) % (FAR.w * cityPx);
+            nearTravel = (nearTravel + dt * 52 * move) % (NEAR.w * cityPx);
+            roadTravel = (roadTravel + dt * 260 * move) % (DASH_W * cityPx);
+            wheelSpin += dt * (SPOKES * 2.2) * move + dp * 36 * (speedCurrent * speedCurrent);
+          }
+
+          const poseDamp = 1 - Math.exp(-8.5 * dt);
+          yawCurrent += (frame.aerox.yaw - yawCurrent) * poseDamp;
+          pitchCurrent += (frame.aerox.pitch - pitchCurrent) * poseDamp;
+          squashCurrent += (frame.aerox.squash - squashCurrent) * poseDamp;
+
+          const damp = 1 - Math.exp(-7 * dt);
+          pointerCurrent += (pointerTarget - pointerCurrent) * damp;
+
+          // Subtle forward-backward cruising drift (damps smoothly to 0 when stopped or parked)
+          const driftAmp = window.innerWidth >= 1024 ? 1 : 0.52;
+          const cruiseWave =
+            Math.sin(ridePhase * 0.85) * 18 + Math.sin(ridePhase * 0.37 + 1.1) * 9;
+          const surgePx = Math.max(0, speedCurrent - 1) * 28;
+          const driftTarget =
+            (cruiseWave * clamp(speedCurrent) + surgePx) * driftAmp;
+          driftCurrent += (driftTarget - driftCurrent) * (1 - Math.exp(-4.5 * dt));
+        } else {
+          speedCurrent = frame.speedFactor;
+          yawCurrent = frame.aerox.yaw;
+          pitchCurrent = frame.aerox.pitch;
+          squashCurrent = frame.aerox.squash;
+          pointerCurrent = 0;
+          driftCurrent = 0;
+        }
+
+        const vw = window.innerWidth;
+        const park = frame.park;
+        const parkBaySettled = reduced
+          ? park.bayOpacity
+          : clamp(1 - park.bayXVw / 105);
+        // On mobile/tablet, smoothly shift bike left during Beat 6 so front stops cleanly before the right-edge house.
+        const mobileParkShiftX =
+          vw < 1024 ? -Math.min(82, Math.max(48, vw * 0.195)) * parkBaySettled : 0;
+
+        if (bikeDriftRef.current) {
+          bikeDriftRef.current.style.transform = `translate3d(${(driftCurrent + mobileParkShiftX).toFixed(2)}px, 0, 0)`;
+        }
+
+        // 2. Sky & Surabaya city parallax layers
+        if (l0Ref.current) {
+          const l0Y = reduced ? 0 : -2.5 * p;
+          l0Ref.current.style.transform = `translate3d(0, ${l0Y.toFixed(3)}vh, 0)`;
+        }
+        if (orbRef.current) {
+          const orbX = reduced ? 0 : -3.5 * p;
+          const orbY = reduced ? 0 : -1.5 * p;
+          orbRef.current.style.transform = `translate3d(${orbX.toFixed(3)}vw, ${orbY.toFixed(3)}vh, 0)`;
+        }
+        if (l1PanRef.current) {
+          l1PanRef.current.style.transform = reduced
+            ? "translate3d(0px, 0, 0)"
+            : `translate3d(${-farTravel.toFixed(2)}px, 0, 0)`;
+        }
+        if (l2PanRef.current) {
+          l2PanRef.current.style.transform = reduced
+            ? "translate3d(0px, 0, 0)"
+            : `translate3d(${-nearTravel.toFixed(2)}px, 0, 0)`;
+        }
+        if (roadPanRef.current) {
+          roadPanRef.current.style.transform = reduced
+            ? "translate3d(0px, 0, 0)"
+            : `translate3d(${-roadTravel.toFixed(2)}px, 0, 0)`;
+        }
+
+        // 3. Beat 1 Tagline (L3)
+        if (l3Ref.current) {
+          l3Ref.current.style.opacity = frame.tagline.opacity.toFixed(4);
+          l3Ref.current.style.transform = `translate3d(${frame.tagline.xPx.toFixed(2)}px, ${frame.tagline.yPx.toFixed(2)}px, 0)`;
+          l3Ref.current.style.visibility = frame.tagline.active ? "visible" : "hidden";
+        }
+
+        // 4. Scroll cue: prominent CTA at p=0, fades out smoothly for p > 0.06
+        if (cueRef.current) {
+          const hidden = frame.scrollCueOpacity <= 0.04;
+          cueRef.current.style.opacity = frame.scrollCueOpacity.toFixed(4);
+          cueRef.current.style.pointerEvents = hidden ? "none" : "auto";
+          cueRef.current.inert = hidden;
+        }
+
+        // 5. Roadside LED Billboards (4 stops), Monopole Columns (z-[33]), & Rider Speech Bubbles
+        for (let i = 0; i < frame.billboards.length; i++) {
+          const b = frame.billboards[i];
+          const visible = b.opacity > 0.01;
+          const boardTransform = `translate3d(${b.xVw.toFixed(3)}vw, 0, 0)`;
+          const boardOpacity = b.opacity.toFixed(4);
+
+          const boardEl = billboardRefs.current[i];
+          if (boardEl) {
+            boardEl.style.opacity = boardOpacity;
+            boardEl.style.transform = boardTransform;
+            boardEl.style.visibility = visible ? "visible" : "hidden";
+            boardEl.style.pointerEvents = b.active ? "auto" : "none";
+            boardEl.inert = !b.active;
+            boardEl.setAttribute("aria-hidden", b.active ? "false" : "true");
+          }
+
+          const poleEl = billboardPoleRefs.current[i];
+          if (poleEl) {
+            poleEl.style.opacity = boardOpacity;
+            poleEl.style.transform = boardTransform;
+            poleEl.style.visibility = visible ? "visible" : "hidden";
+          }
+
+          const bubbleEl = bubbleRefs.current[i];
+          if (bubbleEl) {
+            const bVis = b.bubbleOpacity > 0.01;
+            bubbleEl.style.opacity = b.bubbleOpacity.toFixed(4);
+            bubbleEl.style.transform = `translate3d(0, ${b.bubbleYPx.toFixed(2)}px, 0)`;
+            bubbleEl.style.visibility = bVis ? "visible" : "hidden";
+            bubbleEl.setAttribute("aria-hidden", bVis ? "false" : "true");
+          }
+        }
+
+        // 6. Beat 6 (06 PARK): Full-height PixelHouse + StreetLampPost (z-[45]), Headlamp Beam, Dismounted Rider + Bubble & 2 CTA Cards
+        const bayVis = park.bayOpacity > 0.01;
+        const bayTransform = `translate3d(${park.bayXVw.toFixed(3)}vw, 0, 0)`;
+        const bayOpacity = park.bayOpacity.toFixed(4);
+
+        if (parkSceneRef.current) {
+          parkSceneRef.current.style.opacity = bayOpacity;
+          parkSceneRef.current.style.transform = bayTransform;
+          parkSceneRef.current.style.visibility = bayVis ? "visible" : "hidden";
+        }
+        if (parkLampRef.current) {
+          parkLampRef.current.style.opacity = bayOpacity;
+          parkLampRef.current.style.transform = bayTransform;
+          parkLampRef.current.style.visibility = bayVis ? "visible" : "hidden";
+        }
+        if (parkHouseLinkRef.current) {
+          parkHouseLinkRef.current.style.pointerEvents = park.ctaActive ? "auto" : "none";
+          parkHouseLinkRef.current.inert = !park.ctaActive;
+          parkHouseLinkRef.current.setAttribute("aria-hidden", park.ctaActive ? "false" : "true");
+        }
+        if (headlampRef.current) {
+          const hlVis = park.headlampOpacity > 0.01;
+          headlampRef.current.style.opacity = park.headlampOpacity.toFixed(4);
+          headlampRef.current.style.visibility = hlVis ? "visible" : "hidden";
+        }
+
+        // Rider dismount from Aerox (dismountT > 0.05) -> seamless swap to aerox-empty & walk toward front door
+        const dismountVisible = park.dismountT > 0.05;
+        const showEmptyBike = dismountVisible && (emptySpriteRef.current?.isReady() ?? false);
+        if (riderBikeWrapRef.current) {
+          riderBikeWrapRef.current.style.opacity = showEmptyBike ? "0" : "1";
+        }
+        if (emptyBikeWrapRef.current) {
+          emptyBikeWrapRef.current.style.opacity = showEmptyBike ? "1" : "0";
+          emptyBikeWrapRef.current.style.visibility = showEmptyBike ? "visible" : "hidden";
+        }
+        if (showEmptyBike && !lastEmptyShown) {
+          emptySpriteRef.current?.render({
+            yaw: 0,
+            roll: 0,
+            pitch: 0,
+            squash: UPRIGHT_SQUASH,
+            lift: 1,
+            bobPx: 0,
+            wheelPhase: wheelSpin,
+            parts: { wheel_f: { angleDeg: 0 } },
+          });
+        }
+        lastEmptyShown = showEmptyBike;
+
+        if (riderWrapRef.current) {
+          if (dismountVisible) {
+            const riderOpacity = reduced ? 1 : clamp(range(park.dismountT, 0.05, 0.16));
+            let walkDist: number;
+            if (vw >= 1024) {
+              const houseW = Math.min(vw * 0.38, 540);
+              const houseLeft = vw - houseW;
+              const seatX = vw * 0.22 - 4 * curScale;
+              const desiredStopX =
+                houseLeft - Math.min(108, Math.max(52, (houseLeft - seatX) * 0.22));
+              walkDist = Math.max(120, Math.min(460, desiredStopX - seatX));
+            } else {
+              walkDist = Math.min(104, Math.max(66, vw * 0.195));
+            }
+
+            const stepDownY = reduced
+              ? 0
+              : (1 - clamp(range(park.dismountT, 0.05, 0.22))) * (-4 * curScale);
+            const isWalking = !reduced && park.dismountT > 0.15 && park.dismountT < 0.85;
+            const walkBounceY = isWalking ? -curScale * 0.45 : 0;
+            const walkX = park.dismountT * walkDist;
+
+            riderWrapRef.current.style.opacity = riderOpacity.toFixed(4);
+            riderWrapRef.current.style.visibility = "visible";
+            riderWrapRef.current.style.transform = `translate3d(${walkX.toFixed(2)}px, ${(stepDownY + walkBounceY).toFixed(2)}px, 0)`;
+
+            if (riderSvgRef.current) {
+              if (isWalking) {
+                const stepIdx = Math.floor(((park.dismountT - 0.15) / 0.7) * 6) % 2;
+                riderSvgRef.current.dataset.pose = stepIdx === 0 ? "step-a" : "step-b";
+              } else {
+                riderSvgRef.current.dataset.pose = "stand";
+              }
+            }
+          } else {
+            riderWrapRef.current.style.opacity = "0";
+            riderWrapRef.current.style.visibility = "hidden";
+            riderWrapRef.current.style.transform = "translate3d(0px, 0px, 0)";
+            if (riderSvgRef.current) {
+              riderSvgRef.current.dataset.pose = "stand";
+            }
+          }
+        }
+
+        if (parkBubbleRef.current) {
+          const pbVis = park.bubbleOpacity > 0.01 && dismountVisible;
+          parkBubbleRef.current.style.opacity = pbVis ? park.bubbleOpacity.toFixed(4) : "0";
+          parkBubbleRef.current.style.transform = `translate3d(0, ${park.bubbleYPx.toFixed(2)}px, 0)`;
+          parkBubbleRef.current.style.visibility = pbVis ? "visible" : "hidden";
+          parkBubbleRef.current.setAttribute("aria-hidden", pbVis ? "false" : "true");
+        }
+        if (parkCtaRef.current) {
+          const ctaVis = park.ctaOpacity > 0.01;
+          parkCtaRef.current.style.opacity = park.ctaOpacity.toFixed(4);
+          parkCtaRef.current.style.transform = `translate3d(0, ${park.ctaYPx.toFixed(2)}px, 0)`;
+          parkCtaRef.current.style.visibility = ctaVis ? "visible" : "hidden";
+          parkCtaRef.current.style.pointerEvents = park.ctaActive ? "auto" : "none";
+          parkCtaRef.current.inert = !park.ctaActive;
+          parkCtaRef.current.setAttribute("aria-hidden", park.ctaActive ? "false" : "true");
+        }
+
+        // 7. Aerox 3D Pose & Exhaust (stays continuously on the road from p=0 to p=1)
+        if (exhaustAnchorRef.current) {
+          exhaustAnchorRef.current.style.opacity = frame.exhaustOpacity.toFixed(3);
+        }
+
+        if (!showEmptyBike && (!reduced || !reducedRendered)) {
+          if (reduced) reducedRendered = true;
+          const tiltYaw = !reduced && hoverQuery.matches && !nextParked ? pointerCurrent * 2.5 : 0;
+          // Smoothly blended road vibration + soft engine idle hum, completely still when parked or reduced
+          const rideBlend = clamp(speedCurrent);
+          const idleAmp = frame.exhaustOpacity > 0.02 ? 0.35 * (1 - rideBlend) : 0;
+          const bobPx = reduced
+            ? 0
+            : Math.sin(elapsed * 12) * (1.0 * rideBlend) + Math.sin(elapsed * 5.5) * idleAmp;
+
+          spriteRef.current?.render({
+            yaw: (reduced ? frame.aerox.yaw : yawCurrent) + tiltYaw,
+            roll: frame.aerox.roll,
+            pitch: reduced ? frame.aerox.pitch : pitchCurrent,
+            squash: reduced ? frame.aerox.squash : squashCurrent,
+            lift: 1,
+            bobPx,
+            wheelPhase: wheelSpin,
+            parts: { wheel_f: { angleDeg: frame.aerox.steerDeg } },
+          });
+        }
+      },
+      { idle: true },
+    );
+
+    return () => {
+      stopDrive();
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("pointermove", onPointerMove);
+      document.documentElement.removeEventListener("pointerleave", onPointerLeave);
+    };
+  }, []);
+
+  return (
+    <section
+      ref={rideRef}
+      id="ride"
+      aria-label="Surabaya road-trip portfolio"
+      className="hero relative isolate"
+      style={{ height: "620svh" }}
+    >
+      {/* Single Continuous Sticky Viewport: Aerox + Surabaya skyline stay alive p = 0.00 -> 1.00 */}
+      <div
+        ref={stageRef}
+        className="sticky top-12 h-[calc(100svh-3rem)] overflow-hidden"
+      >
+        {/* Shared SVG pattern definition for L2 lit/unlit building windows */}
+        <svg className="pointer-events-none absolute h-0 w-0" aria-hidden="true">
+          <pattern id="hero-windows" width="8" height="8" patternUnits="userSpaceOnUse">
+            <rect x="1" y="1" width="2" height="2" style={{ fill: "var(--city-window)" }} />
+            <rect x="5" y="1" width="2" height="2" style={{ fill: "var(--city-window-off)" }} />
+            <rect x="1" y="5" width="2" height="2" style={{ fill: "var(--city-window-off)" }} />
+            <rect x="5" y="5" width="2" height="2" style={{ fill: "var(--city-window)" }} />
+          </pattern>
+        </svg>
+
+        {/* L0 (z-10): Sky gradient, faint circuit grid, pixel Sky Orb */}
+        <div
+          ref={l0Ref}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10 will-change-transform"
+        >
+          <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_30%,var(--sky-glow))]" />
+          <div className="absolute inset-0 bg-circuit opacity-[0.04]" />
+          <svg
+            ref={orbRef}
+            className="absolute right-[10%] top-[7%] w-[calc(10*var(--px))] will-change-transform lg:left-[10%] lg:right-auto lg:top-[10%] lg:w-[calc(12*var(--px))]"
+            viewBox="0 0 12 12"
+            shapeRendering="crispEdges"
+          >
+            <path
+              d="M4 0h4v1h2v1h1v2h1v4h-1v2h-1v1h-2v1h-4v-1h-2v-1h-1v-2h-1v-4h1v-2h1v-1h2z"
+              style={{ fill: "var(--sky-orb)" }}
+            />
+          </svg>
+        </div>
+
+        {/* L1 (z-20): Far-city skyline Surabaya + Tugu Pahlawan */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20">
+          <TiledStrip
+            w={FAR.w}
+            h={FAR.h}
+            panRef={l1PanRef}
+            className="bottom-[22svh] lg:bottom-[24svh]"
+          >
+            <Skyline tile={FAR} fill="var(--city-far)" />
+            {/* Tugu Pahlawan */}
+            <rect x={98} y={41} width={12} height={3} style={{ fill: "var(--city-far)" }} />
+            <rect x={101} y={10} width={6} height={31} style={{ fill: "var(--city-far)" }} />
+            <rect x={102} y={4} width={4} height={6} style={{ fill: "var(--city-far)" }} />
+            <rect x={103} y={1} width={2} height={3} style={{ fill: "var(--city-far)" }} />
+          </TiledStrip>
+        </div>
+
+        {/* L2 (z-30): Mid-city buildings with lit windows */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-30">
+          <TiledStrip
+            w={NEAR.w}
+            h={NEAR.h}
+            panRef={l2PanRef}
+            className="bottom-[22svh] lg:bottom-[24svh]"
+          >
+            <Skyline tile={NEAR} fill="var(--city-near)" windows />
+            <rect x={57} y={12} width={1} height={22} style={{ fill: "var(--city-near)" }} />
+            <rect x={57} y={12} width={4} height={1} style={{ fill: "var(--city-near)" }} />
+            <rect x={60} y={13} width={1} height={1} style={{ fill: "var(--city-window)" }} />
+          </TiledStrip>
+        </div>
+
+        {/* Beat 6 Pixel Street Lamp (z-[32]: planted strictly BEHIND L6a road curb, never on the asphalt) */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[32]">
+          <div
+            ref={parkLampRef}
+            className="pointer-events-none absolute inset-0 will-change-transform"
+            style={{ opacity: 0, visibility: "hidden", transform: "translate3d(105vw, 0, 0)" }}
+          >
+            <div className="pointer-events-none absolute bottom-[22svh] right-[calc(46vw+6px)] lg:bottom-[24svh] lg:right-[calc(min(38vw,540px)+14px)]">
+              <StreetLampPost className="h-[28svh] max-h-[210px] w-auto lg:h-[40svh] lg:max-h-[330px]" />
+            </div>
+          </div>
+        </div>
+
+        {/* Billboard Central Monopole Columns (z-[33]: planted behind L6a road curb, synced with z-[38] screens) */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[33]">
+          {[0, 1, 2, 3].map((slot) => (
+            <div
+              key={slot}
+              ref={(el) => {
+                billboardPoleRefs.current[slot] = el;
+              }}
+              className="absolute bottom-[22svh] left-4 right-4 top-[10svh] flex justify-center will-change-transform lg:bottom-[24svh] lg:left-auto lg:right-[5.5vw] lg:top-[12svh] lg:w-[min(520px,46vw)]"
+              style={{ opacity: 0, visibility: "hidden", transform: "translate3d(105vw, 0, 0)" }}
+            >
+              <MonopoleColumn />
+            </div>
+          ))}
+        </div>
+
+        {/* L6a (z-[35]): Road surface, curb & dashed lane markings */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[35] h-[22svh] bg-[var(--road)] lg:h-[24svh]"
+          style={{ borderTop: "calc(2 * var(--px)) solid var(--road-curb)" }}
+        >
+          <TiledStrip w={DASH_W} h={1} panRef={roadPanRef} className="top-[calc(3*var(--px))]">
+            <rect width={14} height={1} style={{ fill: "var(--road-line)" }} />
+          </TiledStrip>
+        </div>
+
+        {/* Roadside LED Billboards Layer (z-[38]: elevated near Navbar, paired with z-[33] monopole columns) */}
+        <div className="pointer-events-none absolute inset-0 z-[38]">
+          {/* Billboard #1: Profile ("hi, i'm rel.") */}
+          <div
+            ref={(el) => {
+              billboardRefs.current[0] = el;
+            }}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-4 right-4 top-[1.5svh] will-change-transform lg:left-auto lg:right-[5.5vw] lg:top-[2.5svh] lg:w-[min(520px,46vw)]"
+            style={{ opacity: 0, visibility: "hidden", transform: "translate3d(105vw, 0, 0)" }}
+          >
+            <RoadsideBillboardFrame>
+              <div className="p-4 lg:p-6">
+                <h2 className="text-[1.75rem] font-extrabold leading-[1.04] tracking-[-0.03em] text-foreground lg:text-[clamp(2.15rem,3.4vw,3.1rem)]">
+                  hi, i&apos;m rel<span className="text-[#6A00FF]">.</span>
+                </h2>
+                <p className="mt-2.5 text-[0.8125rem] leading-[1.6] text-foreground/85 lg:mt-4 lg:text-[0.9375rem] lg:leading-[1.75]">
+                  Yo, I&apos;m Rel or Rvyk, just your average student in Surabaya obsessed with two
+                  things: building stuff for the web and hacking away at CTF challenges. By day
+                  I&apos;m tinkering with frontend, making the UI smooth and fun to use. Once night
+                  hits, I could be deep in a forensics challenge, losing track of time completely.
+                </p>
+                <div className="mt-3.5 lg:mt-6">
+                  <Link
+                    href="/about"
+                    className="group inline-flex min-h-[40px] items-center gap-1.5 rounded-none border-2 border-[#6A00FF]/60 bg-[#6A00FF]/15 px-3.5 py-2 font-mono text-xs font-medium text-[#c89eff] transition-colors duration-150 hover:bg-[#6A00FF] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6A00FF] in-data-[theme=light]:border-[#6A00FF]/55 in-data-[theme=light]:bg-[#6A00FF]/10 in-data-[theme=light]:text-[#5400cc] in-data-[theme=light]:hover:bg-[#6A00FF] in-data-[theme=light]:hover:text-white lg:min-h-[44px] lg:text-sm"
+                  >
+                    more about me{" "}
+                    <span
+                      aria-hidden="true"
+                      className="inline-block transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                    >
+                      →
+                    </span>
+                  </Link>
+                </div>
+              </div>
+            </RoadsideBillboardFrame>
+          </div>
+
+          {/* Billboards #2, #3, #4: Top 3 Recent Projects */}
+          {topProjects.map((item, idx) => {
+            const slot = idx + 1;
+            const isLast = idx === topProjects.length - 1;
+
+            return (
+              <div
+                key={item.src}
+                ref={(el) => {
+                  billboardRefs.current[slot] = el;
+                }}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-4 right-4 top-[1.5svh] will-change-transform lg:left-auto lg:right-[5.5vw] lg:top-[2.5svh] lg:w-[min(520px,46vw)]"
+                style={{ opacity: 0, visibility: "hidden", transform: "translate3d(105vw, 0, 0)" }}
+              >
+                <RoadsideBillboardFrame>
+                  <div className="relative h-[116px] w-full overflow-hidden border-b-2 border-[#4a4270]/60 bg-[#121020] in-data-[theme=light]:border-[#5c5247]/40 in-data-[theme=light]:bg-[#e4dac7] sm:h-[144px] lg:h-[min(24svh,260px)]">
+                    <Image
+                      src={item.src}
+                      alt={item.alt ?? item.title ?? ""}
+                      fill
+                      sizes="(min-width: 1024px) 520px, calc(100vw - 32px)"
+                      className="object-cover"
+                      style={{ objectPosition: `${50 + (item.alignX ?? 0) * 50}% 50%` }}
+                    />
+                  </div>
+                  <div className="p-3.5 lg:p-4 xl:p-5">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                      <h2 className="text-lg font-extrabold tracking-tight text-foreground lg:text-2xl">
+                        {item.title}
+                      </h2>
+                      <p className="font-mono text-[11px] tabular-nums text-foreground/60 lg:text-xs">
+                        {item.subtitle}
+                      </p>
+                    </div>
+                    <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-foreground/80 lg:mt-2.5 lg:line-clamp-3 lg:text-sm">
+                      {item.description}
+                    </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-2 lg:mt-4 lg:gap-2.5">
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-none border-2 border-[#6A00FF] bg-[#6A00FF] px-3.5 py-1.5 font-mono text-xs font-medium text-white transition-colors duration-150 hover:bg-[#5800d6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6A00FF] lg:min-h-[42px] lg:text-[0.8125rem]"
+                      >
+                        {item.linkLabel ?? "Visit live site"}{" "}
+                        <span aria-hidden="true">↗</span>
+                      </a>
+                      {isLast && (
+                        <Link
+                          href="/work"
+                          className="group inline-flex min-h-[38px] items-center gap-1.5 rounded-none border-2 border-foreground/25 bg-foreground/5 px-3.5 py-1.5 font-mono text-xs font-medium text-foreground transition-colors duration-150 hover:border-[#6A00FF] hover:text-[#b47cff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6A00FF] in-data-[theme=light]:hover:text-[#6A00FF] lg:min-h-[42px] lg:text-[0.8125rem]"
+                        >
+                          see all work{" "}
+                          <span
+                            aria-hidden="true"
+                            className="inline-block transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                          >
+                            →
+                          </span>
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                </RoadsideBillboardFrame>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* L3 (z-40): Beat 1 Hero Tagline (appears 0.055-0.16, exits smoothly 0.16-0.205) */}
+        <div
+          ref={l3Ref}
+          className="pointer-events-none absolute left-6 right-6 top-[5svh] z-40 will-change-transform lg:left-auto lg:right-[7.5vw] lg:top-[11vh] lg:max-w-[45vw]"
+          style={{ opacity: 0, visibility: "hidden", transform: "translate3d(0, 24px, 0)" }}
+        >
+          <h1 className="isolate text-[clamp(2.4rem,11vw,4.1rem)] font-extrabold leading-[0.95] tracking-[-0.03em] lg:text-[clamp(2.75rem,6.8vw,6rem)]">
+            <span className="block whitespace-nowrap text-[#6A00FF]">Make Your</span>
+            <span className="relative mt-2 inline-block sm:mt-2.5">
+              <span
+                className="absolute inset-0 -z-10 rounded-sm bg-[#631DC4]"
+                style={{ transform: "rotate(-3.5deg)" }}
+                aria-hidden="true"
+              />
+              <span className="relative px-2.5 py-0.5 text-white sm:px-3 sm:py-1">Dream</span>
+            </span>
+            <span className="text-foreground">,</span>
+            <span className="block pt-3 text-[clamp(1.45rem,5.8vw,2.2rem)] text-[#6A00FF] sm:pt-4 lg:text-[clamp(1.625rem,3.1vw,2.9rem)]">
+              Out Of{" "}
+              <span className="relative inline-block">
+                Nothing.
+                <span
+                  className="absolute left-0 right-0 top-[52%] h-[2.5px] -translate-y-1/2 bg-foreground sm:h-[3px] lg:h-[max(3px,0.05em)]"
+                  aria-hidden="true"
+                />
+              </span>
+            </span>
+          </h1>
+        </div>
+
+        {/* Beat 6 Pixel House aligned to standing rider's floor level + gray concrete slab beneath (z-[45]) */}
+        <div className="pointer-events-none absolute inset-0 z-[45]">
+          <div
+            ref={parkSceneRef}
+            className="pointer-events-none absolute inset-0 will-change-transform"
+            style={{ opacity: 0, visibility: "hidden", transform: "translate3d(105vw, 0, 0)" }}
+          >
+            {/* Gray pixel concrete slab directly beneath Rel's house (flush from bottom-0 up to riderFloor) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-0 right-0 w-[46vw] border-l-4 border-t-4 border-l-[#3c3948] border-t-[#7d788f] bg-[#555163] in-data-[theme=light]:border-l-[#999284] in-data-[theme=light]:border-t-[#e0d9cc] in-data-[theme=light]:bg-[#c2bbb0] lg:w-[min(38vw,540px)]"
+              style={{ height: riderFloor }}
+            >
+              {/* Subtle concrete slab shadow strip & expansion joints */}
+              <div className="h-2 w-full bg-[#454152] in-data-[theme=light]:bg-[#b0a99d]" />
+              <div className="absolute inset-y-0 left-[28%] w-1 bg-[#454152]/80 in-data-[theme=light]:bg-[#a69f93]/80" />
+              <div className="absolute inset-y-0 left-[64%] w-1 bg-[#454152]/80 in-data-[theme=light]:bg-[#a69f93]/80" />
+              <div className="absolute inset-x-0 top-[52%] h-1 bg-[#454152]/65 in-data-[theme=light]:bg-[#a69f93]/65" />
+            </div>
+
+            {/* Clickable PixelHouse sitting flush on the gray concrete slab aligned with standing rider's shoes */}
+            <div
+              className="pointer-events-none absolute right-0 h-[34svh] w-[46vw] lg:h-[46svh] lg:w-[min(38vw,540px)]"
+              style={{ bottom: riderFloor }}
+            >
+              <Link
+                ref={parkHouseLinkRef}
+                href="/about"
+                aria-hidden="true"
+                aria-label="Enter Rel's house to get to know about me more"
+                title="Get to know about me more"
+                className="group pointer-events-none block h-full w-full cursor-pointer rounded-none focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#ffd166]"
+              >
+                <PixelHouse className="h-full w-full" />
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* L4 (z-50): Aerox 3D (riding + empty swap) + Standing Rider + Forward Headlamp Beam + Exhaust + Speech Bubbles */}
+        <div className="pointer-events-none absolute inset-0 z-50">
+          <div className="absolute bottom-[9svh] left-1/2 -translate-x-1/2 lg:bottom-[11svh] lg:left-[22%]">
+            <div
+              ref={bikeDriftRef}
+              className="relative will-change-transform"
+              style={{
+                width: `${AEROX_STAGE[0] * scale}px`,
+                height: `${AEROX_STAGE[1] * scale}px`,
+              }}
+            >
+              {/* Rider Speech Bubble stack for Beats 2-5: locked right above seated rider's helmet */}
+              <div
+                className="pointer-events-none absolute left-[51%] w-[min(296px,calc(100vw-32px))] -translate-x-1/2 lg:w-[300px]"
+                style={{ bottom: `${69 * scale + 10}px` }}
+              >
+                {BILLBOARD_WINDOWS.map((win, idx) => (
+                  <div
+                    key={win.id}
+                    ref={(el) => {
+                      bubbleRefs.current[idx] = el;
+                    }}
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 will-change-transform"
+                    style={{
+                      opacity: 0,
+                      visibility: "hidden",
+                      transform: "translate3d(0, 10px, 0)",
+                    }}
+                  >
+                    <RiderBubble text={win.bubble} />
+                  </div>
+                ))}
+              </div>
+
+              {/* Dark-mode forward headlamp beam shining right toward the house door during Beat 6 */}
+              <div
+                ref={headlampRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute in-data-[theme=light]:hidden"
+                style={{
+                  left: `${73 * scale}px`,
+                  bottom: `${14 * scale}px`,
+                  width: `${84 * scale}px`,
+                  height: `${36 * scale}px`,
+                  opacity: 0,
+                  visibility: "hidden",
+                }}
+              >
+                <div
+                  className="h-full w-full"
+                  style={{
+                    clipPath: "polygon(0% 24%, 100% 0%, 100% 100%, 0% 44%)",
+                    background:
+                      "linear-gradient(90deg, rgba(255,253,240,0.48) 0%, rgba(226,238,255,0.22) 38%, rgba(255,209,102,0.08) 72%, rgba(0,0,0,0) 100%)",
+                  }}
+                />
+                <div
+                  className="absolute left-0 top-[28%] h-3 w-3 -translate-x-1/2 rounded-full blur-[4px]"
+                  style={{ background: "rgba(255, 250, 224, 0.72)" }}
+                />
+              </div>
+
+              {/* Exhaust sits behind the chassis canvas; origin tracks projected muffler coordinates */}
+              <div
+                ref={exhaustAnchorRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-0 top-0"
+                style={
+                  {
+                    "--aerox-scale": `${scale}px`,
+                    transform: `translate3d(${Math.round(DEFAULT_MUFFLER_ART[0] * scale)}px, ${Math.round(DEFAULT_MUFFLER_ART[1] * scale)}px, 0)`,
+                  } as CSSProperties
+                }
+              >
+                <PixelFx name="exhaust" unit="var(--aerox-scale)" at={["0px", "0px"]} />
+              </div>
+
+              {/* Riding Aerox (with seated rider) */}
+              <div ref={riderBikeWrapRef} className="relative">
+                <SpriteStackCanvas
+                  ref={spriteRef}
+                  src="/sprites/aerox?v=3"
+                  scale={scale}
+                  pose={INITIAL_POSE}
+                  reducedPose={isParked ? REDUCED_PARK_POSE : REDUCED_POSE}
+                  stageSize={AEROX_STAGE}
+                  origin={AEROX_ORIGIN}
+                  shadow
+                  outline
+                  emissive
+                  aria-hidden
+                  onAttachments={syncMuffler}
+                  fallback={<FallbackScooter scale={scale} />}
+                />
+              </div>
+
+              {/* Parked empty Aerox (exact same bounds/origin/scale; swapped seamlessly when dismountT > 0.05) */}
+              <div
+                ref={emptyBikeWrapRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{ opacity: 0, visibility: "hidden" }}
+              >
+                <SpriteStackCanvas
+                  ref={emptySpriteRef}
+                  src="/sprites/aerox-empty?v=3"
+                  scale={scale}
+                  pose={REDUCED_PARK_POSE}
+                  reducedPose={REDUCED_PARK_POSE}
+                  stageSize={AEROX_STAGE}
+                  origin={AEROX_ORIGIN}
+                  shadow
+                  outline
+                  emissive
+                  aria-hidden
+                />
+              </div>
+
+              {/* Standing pixel rider who dismounts from Aerox and walks right toward the house door + floating park speech bubble */}
+              <div
+                ref={riderWrapRef}
+                className="pointer-events-none absolute will-change-transform"
+                style={{
+                  left: `${32 * scale}px`,
+                  bottom: `${15 * scale}px`,
+                  opacity: 0,
+                  visibility: "hidden",
+                }}
+              >
+                {/* Beat 6 parked speech bubble floating directly above standing rider's helmet */}
+                <div
+                  className="pointer-events-none absolute left-1/2 w-[min(272px,calc(100vw-32px))] -translate-x-1/2 lg:w-[296px]"
+                  style={{ bottom: "calc(100% + 10px)" }}
+                >
+                  <div
+                    ref={parkBubbleRef}
+                    aria-hidden="true"
+                    className="will-change-transform"
+                    style={{
+                      opacity: 0,
+                      visibility: "hidden",
+                      transform: "translate3d(0, 10px, 0)",
+                    }}
+                  >
+                    <RiderBubble text={PARK_BUBBLE} />
+                  </div>
+                </div>
+                <PixelRiderStanding svgRef={riderSvgRef} scale={scale} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Beat 6 (06 PARK) Interactive 2-Card Finale CTAs (z-[52]: desktop top-left, mobile top, clear of house & rider) */}
+        <div className="pointer-events-none absolute inset-0 z-[52]">
+          <div
+            ref={parkCtaRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-4 top-[2svh] will-change-transform lg:left-[5vw] lg:right-auto lg:top-[4svh] lg:w-[min(440px,42vw)]"
+            style={{ opacity: 0, visibility: "hidden", transform: "translate3d(0, 18px, 0)" }}
+          >
+            <div className="grid gap-2 lg:gap-3">
+              <Link
+                href="/work"
+                className="group relative flex min-h-[60px] flex-col justify-center rounded-none border-4 border-[#4a4270] bg-[#0b0a15]/96 px-3 py-2.5 shadow-[5px_5px_0_rgba(4,3,10,0.75)] transition-[transform,border-color,background-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-[#6A00FF] hover:bg-[#141129]/97 hover:shadow-[5px_5px_0_#6A00FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6A00FF] motion-reduce:transition-none in-data-[theme=light]:border-[#5c5247] in-data-[theme=light]:bg-[#fbf6ec]/97 in-data-[theme=light]:shadow-[5px_5px_0_rgba(26,18,8,0.22)] in-data-[theme=light]:hover:border-[#6A00FF] in-data-[theme=light]:hover:bg-white in-data-[theme=light]:hover:shadow-[5px_5px_0_#6A00FF] lg:min-h-[84px] lg:px-5 lg:py-3"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[0.9375rem] font-extrabold tracking-tight text-foreground lg:text-xl">
+                    Look for my other work{" "}
+                    <span
+                      aria-hidden="true"
+                      className="inline-block text-[#b47cff] transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none in-data-[theme=light]:text-[#6A00FF]"
+                    >
+                      →
+                    </span>
+                  </span>
+                  <span className="shrink-0 rounded-none border-2 border-[#6A00FF]/55 bg-[#6A00FF]/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#c89eff] in-data-[theme=light]:text-[#5400cc]">
+                    /work
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs leading-snug text-foreground/75 lg:mt-1 lg:text-sm">
+                  Browse all projects in the interactive gallery
+                </p>
+              </Link>
+
+              <Link
+                href="/about"
+                className="group relative flex min-h-[60px] flex-col justify-center rounded-none border-4 border-[#4a4270] bg-[#0b0a15]/96 px-3 py-2.5 shadow-[5px_5px_0_rgba(4,3,10,0.75)] transition-[transform,border-color,background-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-[#6A00FF] hover:bg-[#141129]/97 hover:shadow-[5px_5px_0_#6A00FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6A00FF] motion-reduce:transition-none in-data-[theme=light]:border-[#5c5247] in-data-[theme=light]:bg-[#fbf6ec]/97 in-data-[theme=light]:shadow-[5px_5px_0_rgba(26,18,8,0.22)] in-data-[theme=light]:hover:border-[#6A00FF] in-data-[theme=light]:hover:bg-white in-data-[theme=light]:hover:shadow-[5px_5px_0_#6A00FF] lg:min-h-[84px] lg:px-5 lg:py-3"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[0.9375rem] font-extrabold tracking-tight text-foreground lg:text-xl">
+                    Get to know about me more{" "}
+                    <span
+                      aria-hidden="true"
+                      className="inline-block text-[#b47cff] transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none in-data-[theme=light]:text-[#6A00FF]"
+                    >
+                      →
+                    </span>
+                  </span>
+                  <span className="shrink-0 rounded-none border-2 border-foreground/25 bg-foreground/5 px-2 py-0.5 font-mono text-[10px] font-semibold text-foreground/75">
+                    /about
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs leading-snug text-foreground/75 lg:mt-1 lg:text-sm">
+                  Story, tech stack, CTF nights &amp; 3D lanyard
+                </p>
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* Prominent Pixel Scroll CTA at p = 0 (z-55), fades smoothly for p > 0.06 */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-[55] flex justify-center lg:bottom-7">
+          <div ref={cueRef} className="pointer-events-auto">
+            <button
+              type="button"
+              onClick={() => jumpToProgress(ROADTRIP_STOPS[0].targetP)}
+              aria-label="Scroll to ride"
+              className="group inline-flex min-h-[46px] cursor-pointer items-center gap-2.5 rounded-none border-2 border-[#d4b3ff] bg-[#6A00FF] px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.14em] text-white shadow-[4px_4px_0_#140b29] transition-[transform,background-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:bg-[#7b1cff] hover:shadow-[5px_5px_0_#140b29] active:translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b3ff] motion-reduce:transition-none in-data-[theme=light]:border-[#1a1208] in-data-[theme=light]:shadow-[4px_4px_0_#1a1208] in-data-[theme=light]:hover:shadow-[5px_5px_0_#1a1208] in-data-[theme=light]:focus-visible:outline-[#1a1208] lg:min-h-[50px] lg:px-6 lg:text-sm"
+            >
+              <span>Scroll to ride</span>
+              <svg
+                className="hero-cue h-4 w-4 shrink-0 motion-reduce:animate-none"
+                viewBox="0 0 7 6"
+                shapeRendering="crispEdges"
+                aria-hidden="true"
+              >
+                <path
+                  d="M3 0h1v3h1v-1h1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h1v1h1z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        {/* Overhead utility cables (z-60) */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-60">
+          <svg
+            className="absolute inset-x-0 top-0 h-[3.5vh] w-full"
+            viewBox="0 0 1000 35"
+            preserveAspectRatio="none"
+          >
+            <path
+              d="M0 4 Q 500 28 1000 4"
+              fill="none"
+              stroke="var(--road-curb)"
+              strokeWidth="1.5"
+              opacity="0.55"
+            />
+            <path
+              d="M0 10 Q 500 32 1000 8"
+              fill="none"
+              stroke="var(--city-near)"
+              strokeWidth="1"
+              opacity="0.45"
+            />
+          </svg>
+        </div>
+      </div>
+    </section>
   );
 }

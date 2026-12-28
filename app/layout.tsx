@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import LoadingScreen from "@/components/LoadingScreen";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import ScrollProvider from "@/components/ScrollProvider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -48,18 +49,19 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       suppressHydrationWarning
     >
       <head>
-        {/* Before first paint: apply saved theme, and hide the intro overlay if it already played this session. */}
+        {/* Before first paint: mark JS ready for progressive reveals, apply saved theme, and hide the intro overlay if it already played this session. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var d=document.documentElement;localStorage.getItem("rv-theme")==="light"&&d.setAttribute("data-theme","light");sessionStorage.getItem("rvyk_intro_played")&&d.setAttribute("data-intro-played","")}catch(e){}`,
+            __html: `try{var d=document.documentElement;d.classList.add("js");localStorage.getItem("rv-theme")==="light"&&d.setAttribute("data-theme","light");sessionStorage.getItem("rvyk_intro_played")&&d.setAttribute("data-intro-played","")}catch(e){}`,
           }}
         />
       </head>
-      <body className="h-full flex flex-col overflow-hidden">
+      <body className="min-h-dvh flex flex-col">
+        <ScrollProvider />
         <LoadingScreen />
         <Navbar />
         {children}

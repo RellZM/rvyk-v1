@@ -71,6 +71,11 @@ export default function LoadingScreen() {
   const [phase, setPhase] = useState<"loading" | "exiting" | "done">("loading");
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const skipTimer = setTimeout(() => setPhase("done"), 0);
+      return () => clearTimeout(skipTimer);
+    }
+
     // Already played this session: the <head> script set data-intro-played, and CSS keeps the overlay hidden.
     try {
       if (sessionStorage.getItem("rvyk_intro_played")) return;
@@ -103,7 +108,7 @@ export default function LoadingScreen() {
 
   return (
     <div
-      className="intro-overlay fixed inset-0 z-100 flex items-center justify-center overflow-hidden bg-white px-6 ease-in-out"
+      className="intro-overlay fixed inset-0 z-100 flex items-center justify-center overflow-hidden bg-[var(--background)] px-6 text-[var(--foreground)] ease-in-out"
       style={{
         transitionProperty: "opacity",
         transitionDuration: `${EXIT_MS}ms`,
@@ -111,7 +116,7 @@ export default function LoadingScreen() {
       }}
     >
       <div
-        className="relative"
+        className="relative brightness-135 saturate-110 in-data-[theme=light]:brightness-100 in-data-[theme=light]:saturate-100"
         style={{ width: "min(70vw, 260px)", aspectRatio: `${VB_W} / ${VB_H}` }}
       >
         {BLOCKS.map((b, i) => {

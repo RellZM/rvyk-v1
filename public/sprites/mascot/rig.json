@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "bounds": {
+    "w": 28,
+    "l": 22,
+    "h": 28
+  },
+  "center": [
+    13.5,
+    10.5,
+    0.0
+  ],
+  "parts": [
+    {
+      "name": "head",
+      "w": 28,
+      "l": 21,
+      "h": 28,
+      "offset": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "pivot": [
+        13.5,
+        10.5,
+        0.0
+      ],
+      "axis": null,
+      "slices": "head_slices.png",
+      "voxels": 14391,
+      "normals": "head_normals.png"
+    }
+  ],
+  "decals": [
+    {
+      "name": "eyes",
+      "w": 24,
+      "h": 10,
+      "origin": [
+        1.5,
+        20.35,
+        17.5
+      ],
+      "uAxis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "vAxis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "emissive": false,
+      "thickness": 0,
+      "edgeColor": [
+        18,
+        11,
+        24
+      ],
+      "part": "head",
+      "image": "eyes-open.png"
+    }
+  ],
+  "facing": "+y",
+  "expressions": {
+    "plane": {
+      "part": "head",
+      "faceY": 20.0,
+      "origin": [
+        1.5,
+        20.35,
+        17.5
+      ],
+      "uAxis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "vAxis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "w": 24,
+      "h": 10
+    },
+    "files": {
+      "open": "eyes-open.png",
+      "closed": "eyes-closed.png",
+      "hover": "eyes-hover.png",
+      "active": "eyes-active.png"
+    }
+  },
+  "atlas": {
+    "width": 784,
+    "height": 21,
+    "slices": "atlas_slices.png",
+    "parts": {
+      "head": {
+        "y": 0,
+        "w": 28,
+        "l": 21,
+        "h": 28
+      }
+    },
+    "normals": "atlas_normals.png"
+  }
+}

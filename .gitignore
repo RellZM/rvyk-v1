@@ -42,3 +42,8 @@ next-env.d.ts
 
 # claude code
 /.claude/
+
+# python & sprite generator outputs
+__pycache__/
+*.pyc
+scripts/sprites/out/

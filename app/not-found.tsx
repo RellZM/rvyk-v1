@@ -3,7 +3,7 @@ import NotFoundAscii from "@/components/NotFoundAscii";
 
 export default function NotFound() {
   return (
-    <main className="relative flex flex-1 flex-col items-center justify-center overflow-y-auto overflow-x-hidden bg-background px-4 py-12">
+    <main className="relative flex flex-1 flex-col items-center justify-center bg-background px-4 py-12">
       <NotFoundAscii />
       <Link
         href="/"

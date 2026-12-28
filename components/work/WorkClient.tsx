@@ -24,7 +24,7 @@ export default function WorkClient({ items }: { items: FlexCarouselItem[] }) {
   }, []);
 
   return (
-    <section className="relative flex flex-1 flex-col items-center justify-between overflow-y-auto overflow-x-hidden bg-background">
+    <section className="relative flex h-[calc(100dvh-6rem)] min-h-[540px] w-full flex-col items-center justify-between overflow-x-clip bg-background">
       {/* Top Header Bar */}
       <header className="relative z-10 w-full max-w-6xl px-4 pt-4 pb-2 sm:px-10 sm:pt-4 sm:pb-0">
         <h1 className="text-5xl font-black tracking-tight text-foreground sm:text-6xl lg:text-7xl animate-[work-reveal_500ms_cubic-bezier(0.16,1,0.3,1)_both] motion-reduce:animate-none">
@@ -33,7 +33,10 @@ export default function WorkClient({ items }: { items: FlexCarouselItem[] }) {
       </header>
 
       {/* FlexCarousel Centerpiece */}
-      <div className="relative z-10 flex-1 w-full min-h-[440px] flex items-center justify-center">
+      <div
+        className="relative z-10 flex-1 w-full min-h-[400px] flex items-center justify-center"
+        data-lenis-prevent
+      >
         <FlexCarousel
           items={items}
           preset="liquid"

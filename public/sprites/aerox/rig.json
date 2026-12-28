@@ -1,0 +1,224 @@
+{
+  "version": 1,
+  "bounds": {
+    "w": 72,
+    "l": 25,
+    "h": 53
+  },
+  "center": [
+    35.5,
+    12.0,
+    0.0
+  ],
+  "parts": [
+    {
+      "name": "chassis",
+      "w": 70,
+      "l": 21,
+      "h": 46,
+      "offset": [
+        0.0,
+        2.0,
+        6.0
+      ],
+      "pivot": [
+        35.5,
+        12.0,
+        0.0
+      ],
+      "axis": null,
+      "slices": "chassis_slices.png",
+      "voxels": 14340,
+      "attach": [
+        1.0,
+        18.0,
+        14.5
+      ],
+      "normals": "chassis_normals.png",
+      "emissive": "chassis_emissive.png",
+      "materials": "chassis_materials.png"
+    },
+    {
+      "name": "wheel_f",
+      "w": 17,
+      "l": 5,
+      "h": 18,
+      "offset": [
+        50.0,
+        10.0,
+        0.0
+      ],
+      "pivot": [
+        58.0,
+        12.0,
+        8.5
+      ],
+      "axis": "z",
+      "slices": "wheel_f_slices.png",
+      "voxels": 1006,
+      "parent": "chassis",
+      "limits": [
+        -22.0,
+        22.0
+      ],
+      "normals": "wheel_f_normals.png",
+      "materials": "wheel_f_materials.png"
+    },
+    {
+      "name": "wheel_r",
+      "w": 17,
+      "l": 7,
+      "h": 18,
+      "offset": [
+        6.0,
+        9.0,
+        0.0
+      ],
+      "pivot": [
+        14.0,
+        12.0,
+        8.5
+      ],
+      "axis": "y",
+      "slices": "wheel_r_slices.png",
+      "voxels": 1474,
+      "parent": "chassis",
+      "limits": [
+        -360.0,
+        360.0
+      ],
+      "normals": "wheel_r_normals.png",
+      "materials": "wheel_r_materials.png"
+    }
+  ],
+  "facing": "+x",
+  "attachments": {
+    "muffler": {
+      "part": "chassis",
+      "local": [
+        1.0,
+        18.0,
+        14.5
+      ],
+      "world": [
+        -34.5,
+        6.0,
+        14.5
+      ],
+      "dir": [
+        -1.0,
+        0.18,
+        0.15
+      ],
+      "bike2dRef": [
+        1,
+        38
+      ]
+    }
+  },
+  "wheelPhases": {
+    "width": 306,
+    "height": 48,
+    "slices": "wheel_phases_slices.png",
+    "normals": "wheel_phases_normals.png",
+    "materials": "wheel_phases_materials.png",
+    "wheels": {
+      "wheel_f": {
+        "count": 4,
+        "spokes": 5,
+        "phases": [
+          {
+            "phase": 0,
+            "y": 0,
+            "w": 17,
+            "l": 5,
+            "h": 18
+          },
+          {
+            "phase": 1,
+            "y": 5,
+            "w": 17,
+            "l": 5,
+            "h": 18
+          },
+          {
+            "phase": 2,
+            "y": 10,
+            "w": 17,
+            "l": 5,
+            "h": 18
+          },
+          {
+            "phase": 3,
+            "y": 15,
+            "w": 17,
+            "l": 5,
+            "h": 18
+          }
+        ]
+      },
+      "wheel_r": {
+        "count": 4,
+        "spokes": 5,
+        "phases": [
+          {
+            "phase": 0,
+            "y": 20,
+            "w": 17,
+            "l": 7,
+            "h": 18
+          },
+          {
+            "phase": 1,
+            "y": 27,
+            "w": 17,
+            "l": 7,
+            "h": 18
+          },
+          {
+            "phase": 2,
+            "y": 34,
+            "w": 17,
+            "l": 7,
+            "h": 18
+          },
+          {
+            "phase": 3,
+            "y": 41,
+            "w": 17,
+            "l": 7,
+            "h": 18
+          }
+        ]
+      }
+    }
+  },
+  "atlas": {
+    "width": 3220,
+    "height": 33,
+    "slices": "atlas_slices.png",
+    "parts": {
+      "chassis": {
+        "y": 0,
+        "w": 70,
+        "l": 21,
+        "h": 46
+      },
+      "wheel_f": {
+        "y": 21,
+        "w": 17,
+        "l": 5,
+        "h": 18
+      },
+      "wheel_r": {
+        "y": 26,
+        "w": 17,
+        "l": 7,
+        "h": 18
+      }
+    },
+    "normals": "atlas_normals.png",
+    "emissive": "atlas_emissive.png",
+    "materials": "atlas_materials.png"
+  }
+}
