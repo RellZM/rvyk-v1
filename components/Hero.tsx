@@ -710,6 +710,7 @@ function PixelHouse({ className }: { className?: string }) {
       <rect x="36" y="80" width="38" height="3" className="fill-[#473f6b] in-data-[theme=light]:fill-[#b59f84]" />
       <rect x="38" y="83" width="34" height="1" className="fill-[#100d1c] in-data-[theme=light]:fill-[#917e66]" />
 
+      <g transform="translate(8 0)">
       {/* Upper studio clerestory window under rising right roof (visible on desktop) */}
       <rect
         x="82"
@@ -741,6 +742,7 @@ function PixelHouse({ className }: { className?: string }) {
       <rect x="87" y="59" width="4" height="3" className="fill-[#fff2bd] in-data-[theme=light]:fill-[#d8f3ff]" />
       <rect x="86" y="64" width="12" height="2" className="fill-[#100d1c] in-data-[theme=light]:fill-[#5c4738]" />
       <rect x="82" y="74" width="20" height="2" className="fill-[#473f6b] in-data-[theme=light]:fill-[#b59f84]" />
+      </g>
     </svg>
   );
 }
