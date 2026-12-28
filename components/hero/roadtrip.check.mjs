@@ -47,6 +47,7 @@ assert.equal(f0.speedFactor, 1);
 assert.equal(f0.aerox.yaw, 0);
 assert.equal(f0.aerox.roll, 0);
 assert.equal(f0.aerox.squash, UPRIGHT_SQUASH);
+assert.equal(f0.park.parkDriveT, 0);
 assert.equal(f0.park.ctaActive, false);
 
 const fCueMid = evaluateRoadtrip(0.03, false);
@@ -130,10 +131,12 @@ for (const w of BILLBOARD_WINDOWS) {
     const dPitch = Math.abs(cur.aerox.pitch - prev.aerox.pitch);
     const dYaw = Math.abs(cur.aerox.yaw - prev.aerox.yaw);
     const dDismount = Math.abs(cur.park.dismountT - prev.park.dismountT);
+    const dParkDrive = Math.abs(cur.park.parkDriveT - prev.park.parkDriveT);
     assert.ok(dSpeed <= 0.18, `speedFactor discontinuity (${dSpeed.toFixed(4)}) at p=${p}`);
     assert.ok(dPitch <= 0.65, `pitch discontinuity (${dPitch.toFixed(4)}) at p=${p}`);
     assert.ok(dYaw <= 2.5, `yaw discontinuity (${dYaw.toFixed(4)}) at p=${p}`);
     assert.ok(dDismount <= 0.12, `dismountT discontinuity (${dDismount.toFixed(4)}) at p=${p}`);
+    assert.ok(dParkDrive <= 0.12, `parkDriveT discontinuity (${dParkDrive.toFixed(4)}) at p=${p}`);
     prev = cur;
   }
 
@@ -158,12 +161,19 @@ for (const w of BILLBOARD_WINDOWS) {
   }
 }
 
-// 4. Beat 6 (06 PARK): straight stop facing right (yaw=0), rider dismounts (0.90 -> 0.96), exhaust off, headlamp & 2 CTAs active
+// 4. Beat 6 (06 PARK): drive onto front yard (0.84 -> 0.895), straight stop facing right (yaw=0), rider dismounts (0.90 -> 0.96)
+const fParkApproach = evaluateRoadtrip(0.8675, false);
+assert.ok(
+  fParkApproach.park.parkDriveT > 0.45 && fParkApproach.park.parkDriveT < 0.55,
+  `smooth mid parkDriveT at p=0.8675, got ${fParkApproach.park.parkDriveT}`,
+);
+
 const fParkStop = evaluateRoadtrip(0.895, false);
 assert.equal(fParkStop.beatIndex, 5);
 assert.equal(fParkStop.speedFactor, 0);
 assert.equal(fParkStop.aerox.yaw, 0, `straight yaw=0 at park stop, got ${fParkStop.aerox.yaw}`);
 assert.equal(fParkStop.park.bayXVw, 0, "house settled when bike stops");
+assert.equal(fParkStop.park.parkDriveT, 1, "bike fully driven onto front yard at park stop");
 assert.equal(fParkStop.park.dismountT, 0, "rider still on bike before p=0.90");
 
 const fDismountMid = evaluateRoadtrip(0.93, false);
@@ -187,6 +197,7 @@ for (const parkP of [0.96, 0.97, 1.0]) {
   assert.equal(f.aerox.steerDeg, 0, `straight handlebar at p=${parkP}`);
   assert.equal(f.park.bayXVw, 0, `house settled at p=${parkP}`);
   assert.equal(f.park.bayOpacity, 1, `house visible at p=${parkP}`);
+  assert.equal(f.park.parkDriveT, 1, `bike parked in front yard at p=${parkP}`);
   assert.equal(f.park.headlampOpacity, 1, `headlamp glow visible at p=${parkP}`);
   assert.equal(f.park.dismountT, 1, `rider fully dismounted at p=${parkP}`);
   assert.equal(f.park.bubbleOpacity, 1, `park bubble visible at p=${parkP}`);
@@ -215,6 +226,9 @@ for (let i = 0; i <= 250; i++) {
   if (f.beatIndex < 5) {
     assert.equal(f.park.dismountT, 0, `dismountT must stay 0 in Beats 1-5, got ${f.park.dismountT} at p=${p}`);
   }
+  if (p <= 0.84) {
+    assert.equal(f.park.parkDriveT, 0, `parkDriveT must stay 0 before p=0.84, got ${f.park.parkDriveT} at p=${p}`);
+  }
   assert.equal(f.aerox.roll, 0, `roll must stay 0 at p=${p}`);
   assert.ok(f.aerox.squash >= 0.28 && f.aerox.squash <= 0.36, `upright squash at p=${p}, got ${f.aerox.squash}`);
   assert.ok(Math.abs(f.aerox.yaw) <= 4.1, `side-view yaw drift at p=${p}: ${f.aerox.yaw}`);
@@ -232,6 +246,7 @@ for (const s of stopSamples) {
   assert.equal(f.billboards[s.idx].xVw, 0);
   assert.equal(f.billboards[s.idx].opacity, 1);
   assert.equal(f.billboards[s.idx].active, true);
+  assert.equal(f.park.parkDriveT, 0);
   assert.equal(f.park.dismountT, 0);
   assert.equal(f.park.ctaActive, false);
 }
@@ -242,6 +257,7 @@ assert.equal(fParkReduced.aerox.yaw, 0);
 assert.equal(fParkReduced.aerox.squash, UPRIGHT_SQUASH);
 assert.equal(fParkReduced.speedFactor, 0);
 assert.equal(fParkReduced.exhaustOpacity, 0);
+assert.equal(fParkReduced.park.parkDriveT, 1);
 assert.equal(fParkReduced.park.dismountT, 1);
 assert.equal(fParkReduced.park.ctaActive, true);
 assert.equal(fParkReduced.park.ctaOpacity, 1);

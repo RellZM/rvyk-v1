@@ -3,7 +3,7 @@
 
 Native nose axis: +x (facing right), matching BIKE (72x53) in components/hero/pixels.ts.
 Parts in rig.json:
-  - chassis : (optional rider + helmet + visor) + blue/purple fairing + stripes + brown seat + right muffler + emissive lights
+  - chassis : (optional rider + helmet + visor) + matte-blue/purple sport fairing + red-silver stripes + dual-stepped charcoal seat + V-cut step-through + swept mirrors + upswept muffler + emissive lights
   - wheel_f : front 5-spoke red-rim wheel (parent=chassis, steer axis=z, 4 spin phases exported)
   - wheel_r : rear wider 5-spoke red-rim wheel (parent=chassis, spin axis=y, 4 spin phases exported)
 
@@ -39,7 +39,7 @@ RAMP_HELM = ((185, 182, 212), (238, 236, 246), (255, 255, 255)) # #b9b6d4 -> #ee
 RAMP_JACKET = ((58, 5, 140), (106, 0, 255), (159, 92, 255))     # #3a058c -> #6a00ff -> #9f5cff
 RAMP_VISOR = ((13, 10, 28), (23, 18, 43), (125, 140, 255))      # #0d0a1c -> #17122b -> #7d8cff
 RAMP_STRIPE = ((156, 20, 36), (227, 38, 28), (255, 107, 53))    # #9c1424 -> #e3261c -> #ff6b35
-RAMP_SEAT = ((87, 68, 48), (122, 104, 70), (168, 146, 104))     # #574430 -> #7a6846 -> #a89268
+RAMP_SEAT = ((35, 34, 44), (54, 53, 68), (80, 78, 99))          # #23222c -> #363544 -> #504e63 (matte charcoal sport seat)
 RAMP_VELG = ((143, 17, 28), (227, 38, 28), (255, 90, 44))       # #8f111c -> #e3261c -> #ff5a2c
 RAMP_DARK = ((14, 12, 20), (29, 27, 38), (59, 57, 70))          # #0e0c14 -> #1d1b26 -> #3b3946
 RAMP_METAL = ((93, 90, 107), (184, 188, 201), (226, 229, 240))  # #5d5a6b -> #b8bcc9 -> #e2e5f0
@@ -207,84 +207,140 @@ def build_aerox_chassis(art, include_rider: bool = True):
         if xa <= xb and ya <= yb and za <= zb:
             gid[za : zb + 1, ya : yb + 1, xa : xb + 1] = group
 
-    # 1. LOWER MECHANICAL CHASSIS / UNDERBELLY / FOOTBOARD / CVT CASE (x=12..54, z=6..21)
+    # 1. LOWER MECHANICAL CHASSIS / UNDERBELLY / FOOTBOARD / CVT CASE (x=15..52, z=6..15)
+    # Sleek tapered undercowl & engine bay that leaves clean daylight under the upswept rear tail
     def underbelly_prof(u: float):
-        x = 12.0 + u * 42.0
-        if x < 18:
-            t = (x - 12.0) / 6.0
-            return (3.8 + 1.8 * t, 9.0 - 2.5 * t, 19.0)
-        if x < 44:
-            return (5.8, 6.0, 20.0)
-        t = (x - 44.0) / 10.0
-        return (5.8 - 2.0 * t, 6.0 + 5.5 * t, 20.0)
+        x = 15.0 + u * 37.0
+        if x < 23.0:
+            t = (x - 15.0) / 8.0
+            return (3.6 + 1.8 * t, 9.5 - 3.0 * t, 16.0)
+        if x < 45.0:
+            return (5.4, 6.5, 14.5)
+        t = (x - 45.0) / 7.0
+        return (5.4 - 2.0 * t, 6.5 + 4.5 * t, 14.5)
 
     before = vol.occ.copy()
-    vol.loft(underbelly_prof, 12, 54, axis="x", center=CY, col=RAMP_DARK[1], material=art.MAT_MATTE)
+    vol.loft(underbelly_prof, 15, 52, axis="x", center=CY, col=RAMP_DARK[1], material=art.MAT_MATTE)
     paint_new(before, G_DARK)
 
-    # Metallic silver CVT cover on left side (-y) and subtle engine ribs
-    paint_box(16, 31, 6, 7, 9, 14, G_METAL, material=art.MAT_SATIN)
+    # Metallic silver CVT cover on left side (-y) and dark side radiator shroud on right side (+y)
+    paint_box(16, 31, 6, 7, 8, 13, G_METAL, material=art.MAT_SATIN)
+    paint_box(21, 28, CY + 4.8, CY + 6.4, 10, 16, G_DARK, material=art.MAT_MATTE)
 
-    # 2. SCULPTED SPORT BODY FAIRING (REAR PURPLE TAIL -> MID/FRONT ROYAL BLUE COWL)
-    # Single continuous loft along x=3..69 to preserve clean streamlined taper (no mid-span flare)
-    def body_prof(u: float):
-        x = 3.0 + u * 66.0
-        if x < 14.0:
-            # Sleek sharp Aerox rear tail
-            t = (x - 3.0) / 11.0
-            hw = 2.6 + 3.4 * (t ** 0.75)
-            zb = 25.0 - 5.0 * t
-            zt = 29.0 + 1.5 * t
-            return (hw, zb, zt, 0.30, 0.28)
-        if x < 34.0:
-            # Rear side cowl tapering cleanly into rider hip section so thighs sit proud
-            t = (x - 14.0) / 20.0
-            hw = 5.6 + 0.6 * math.sin(t * math.pi * 0.6)
-            zb = 20.0 - 2.0 * t
-            zt = 30.5 - 3.0 * t
-            return (hw, zb, zt, 0.22, 0.25)
-        if x < 50.0:
-            # Slimmer mid-section (carved below into open footboard leg bays + central spine tunnel)
-            t = (x - 34.0) / 16.0
-            hw = 6.1 - 0.2 * t
-            zb = 18.0 - 3.0 * t
-            zt = 27.5 + 4.5 * t
-            return (hw, zb, zt, 0.20, 0.22)
-        # Aggressive forward-swept Aerox front cowl & V-nose beak (trim width so knees & shoes show at +90 deg)
-        t = (x - 50.0) / 19.0
-        hw = 5.9 * (1.0 - 0.69 * (t ** 1.35))
-        zb = 17.5 + 5.5 * (t ** 1.15)
-        zt = 32.0 - 7.0 * (t ** 1.25)
-        return (max(1.8, hw), zb, zt, 0.24, 0.30)
+    # 2. SCULPTED SPORT BODY FAIRING (UPSWEPT SHARP TAIL + OPEN V-CUT STEP-THROUGH + AGGRESSIVE V-NOSE)
+    zz, yy, xx = np.mgrid[0:H, 0:L, 0:W]
+
+    # 2a. Rear upswept sporty tail & mid-side body cowl (x=3..38)
+    # Tapered sharp rear tail sitting high above rear tire, sloping down sharply into the rider seat & V-cut
+    def rear_body_prof(u: float):
+        x = 3.0 + u * 35.0
+        if x < 13.0:
+            t = (x - 3.0) / 10.0
+            hw = 1.9 + 3.5 * (t ** 0.72)
+            zb = 26.8 - 6.8 * t
+            zt = 30.8 + 0.6 * t
+            return (hw, zb, zt, 0.28, 0.26)
+        if x < 23.0:
+            t = (x - 13.0) / 10.0
+            hw = 5.4 + 0.6 * math.sin(t * math.pi * 0.5)
+            zb = 20.0 - 6.0 * t
+            zt = 31.4 - 4.4 * (t ** 1.2)
+            return (hw, zb, zt, 0.22, 0.24)
+        # Forward flank under rider seat dropping sharply toward the V-cut footboard
+        t = (x - 23.0) / 15.0
+        hw = 6.0 - 0.8 * (t ** 1.2)
+        zb = 14.0 - 1.5 * t
+        zt = 27.0 - 4.0 * (t ** 1.15)
+        return (hw, zb, zt, 0.20, 0.22)
 
     before = vol.occ.copy()
-    vol.loft(body_prof, 3, 69, axis="x", center=CY, col=RAMP_BLUE[1], material=art.MAT_SATIN)
-    # Split body material into Rear Purple (x <= 28, diagonal seam) and Front Royal Blue (x > 28)
-    zz, yy, xx = np.mgrid[0:H, 0:L, 0:W]
-    body_new = vol.occ & ~before
-    rear_mask = body_new & ((xx <= 22) | ((xx <= 33) & (zz >= 20 + (xx - 22) * 0.75)))
-    blue_mask = body_new & ~rear_mask
-    gid[rear_mask] = G_REAR
-    gid[blue_mask] = G_BLUE
-    vol.rgb[rear_mask] = RAMP_REAR[1]
-    vol.rgb[blue_mask] = RAMP_BLUE[1]
+    vol.loft(rear_body_prof, 3, 38, axis="x", center=CY, col=RAMP_DARK[1], material=art.MAT_SATIN)
+    rear_new = vol.occ & ~before
+    # Sporty two-tone Aerox rear body: dark matte lower-side flank + matte-blue/purple upper tail ridge
+    upper_tail = rear_new & (zz >= 23.5 - (xx - 12.0) * 0.26)
+    purple_tip = upper_tail & (xx <= 18)
+    blue_rear = upper_tail & (xx > 18)
+    dark_flank = rear_new & ~upper_tail
+    gid[dark_flank] = G_DARK
+    gid[purple_tip] = G_REAR
+    gid[blue_rear] = G_BLUE
+    vol.rgb[dark_flank] = RAMP_DARK[1]
+    vol.rgb[purple_tip] = RAMP_REAR[1]
+    vol.rgb[blue_rear] = RAMP_BLUE[1]
 
-    # Sculpt authentic Aerox open footboard leg bays (x=35..49, z=14..29) so legs & sneakers read cleanly
-    vol.box(35, 49, CY - 8.0, CY + 8.0, 14, 29, fill=False)
-    gid[~vol.occ] = 0
-    # Lower footboard deck & side step platform right beneath rider sneakers (z=10..13)
-    paint_box(35, 49, CY - 7.2, CY + 7.2, 10, 13, G_DARK, material=art.MAT_MATTE)
-    # Subtle royal-blue lower fairing sill bridging rear cowl to front nose along footboard outer edge
+    # Slim sporty rear hugger / license mudguard hanging cleanly behind rear tire (x=5..10, >=2px thick)
+    before = vol.occ.copy()
+    vol.tapered_limb((9.5, CY, 24.5), (5.0, CY, 18.0), 1.4, 1.3, RAMP_DARK[1], material=art.MAT_MATTE)
+    paint_new(before, G_DARK)
+
+    # 2b. Open V-cut step-through deck & slim central spine tunnel (x=35..50)
+    # Footboard deck (z=10..12) + subtle matte-blue lower side sill along outer edge
+    paint_box(33, 49, CY - 6.8, CY + 6.8, 10, 12, G_DARK, material=art.MAT_MATTE)
     for side in (-1.0, 1.0):
-        sy0 = CY + side * 6.2
-        sy1 = CY + side * 7.2
-        paint_box(35, 49, min(sy0, sy1), max(sy0, sy1), 10, 11, G_BLUE, material=art.MAT_SATIN)
-    # Central sporty Aerox backbone spine tunnel between left & right legs (x=35..50, y=CY+-2.6)
-    paint_box(35, 50, CY - 2.6, CY + 2.6, 14, 22, G_DARK, material=art.MAT_MATTE)
-    paint_box(38, 50, CY - 1.6, CY + 1.6, 22, 23, G_BLUE, material=art.MAT_SATIN)
+        sy0 = CY + side * 5.8
+        sy1 = CY + side * 6.8
+        paint_box(33, 49, min(sy0, sy1), max(sy0, sy1), 9, 10, G_BLUE, material=art.MAT_SATIN)
+    # Slim concave V-shaped central spine tunnel between rider seat (x=38) and legshield (x=49)
+    for xi in range(36, 50):
+        # Deep crisp V trough at x=42..44 (z=16.5), sloping up cleanly to seat nose & front legshield
+        if xi <= 43:
+            zt_spine = 21.5 - (xi - 36) * 0.72
+        else:
+            zt_spine = 16.5 + (xi - 43) * 1.45
+        zi_top = int(round(zt_spine))
+        paint_box(xi, xi, CY - 2.1, CY + 2.1, 13, zi_top, G_DARK, material=art.MAT_MATTE)
+        paint_box(xi, xi, CY - 1.2, CY + 1.2, zi_top, zi_top, G_BLUE, material=art.MAT_SATIN)
+
+    # 2c. Aggressive forward-swept matte-blue front fairing, side wings & sharp V-nose (x=48..69)
+    # Inner dark legshield apron rising from deck to steering column
+    for xi in range(48, 54):
+        t = (xi - 48) / 5.0
+        hw_leg = 4.6 - 0.5 * t
+        zb_leg = 12.0 + 2.0 * t
+        zt_leg = 28.0 + 6.0 * t
+        paint_box(xi, xi, CY - hw_leg, CY + hw_leg, zb_leg, zt_leg, G_DARK, material=art.MAT_MATTE)
+
+    # Forward-raked Aerox matte-blue nose cowl diving sharply toward front wheel (leaving air gap above fender)
+    def front_nose_prof(u: float):
+        x = 49.0 + u * 20.0
+        if x < 58.0:
+            t = (x - 49.0) / 9.0
+            hw = 5.2 + 0.7 * math.sin(t * math.pi * 0.6)
+            zb = 14.0 + 5.0 * (t ** 1.1)
+            zt = 34.0 - 2.5 * t
+            return (hw, zb, zt, 0.22, 0.24)
+        # Sharp tapered sport V-nose beak (under-chin clears front fender cleanly)
+        t = (x - 58.0) / 11.0
+        hw = 5.8 * (1.0 - 0.72 * (t ** 1.25))
+        zb = 19.0 + 5.0 * (t ** 0.95)
+        zt = 31.5 - 5.8 * (t ** 1.15)
+        return (max(1.5, hw), zb, zt, 0.24, 0.28)
+
+    before = vol.occ.copy()
+    vol.loft(front_nose_prof, 49, 69, axis="x", center=CY, col=RAMP_BLUE[1], material=art.MAT_SATIN)
+    front_new = vol.occ & ~before
+    # Dark sporty upper-nose center brow / intake wedge on front hood (matches Aerox black center mask)
+    nose_mask = front_new & (xx >= 54) & (xx <= 67) & (np.abs(yy - CY) <= 1.6) & (zz >= 26)
+    gid[front_new & ~nose_mask] = G_BLUE
+    gid[nose_mask] = G_DARK
+    vol.rgb[front_new & ~nose_mask] = RAMP_BLUE[1]
+    vol.rgb[nose_mask] = RAMP_DARK[1]
+    vol.mat[nose_mask] = art.MAT_MATTE
+
+    # Carve clean open V-cut recess directly behind front legshield (x=39..48, z=21..33) so silhouette reads sharp
+    vol.box(39, 48, CY - 8.0, CY + 8.0, 22, 34, fill=False)
+    gid[~vol.occ] = 0
+
+    # Sculpt sleek lower-front shark-fin wing cheeks flanking the front fork (x=49..58, z=11..22)
+    for side in (-1.0, 1.0):
+        for xi in range(49, 58):
+            t = (xi - 49) / 8.0
+            wy = CY + side * (5.2 - 0.9 * t)
+            zb_w = int(round(11.0 + 7.5 * t))
+            zt_w = int(round(25.0 - 1.5 * t))
+            paint_box(xi, xi, wy - 0.8, wy + 0.8, zb_w, zt_w, G_BLUE, material=art.MAT_SATIN)
 
     # 3. CARVE HOLLOW WHEEL WELLS (prevents tire clipping at all angles + steers cleanly)
-    # Carve full transverse width around both axles so motorcycle tires sit cleanly inside hollow arches
     art.carve_wheel_wells(
         vol,
         axle_positions=(REAR_AXLE_X, FRONT_AXLE_X),
@@ -295,69 +351,111 @@ def build_aerox_chassis(art, include_rider: bool = True):
         z_center=AXLE_Z,
         liner_col=RAMP_DARK[0],
     )
-    # Sync gid on carved liner voxels
     gid[~vol.occ] = 0
 
-    # Front aero fender hugging above the front tire (x=52..65, z=17..20)
-    for x in range(52, 65):
+    # Front aero matte-blue fender hugging closely over front tire with clean gap below headlamp chin
+    for x in range(52, 67):
         dx = x - FRONT_AXLE_X
-        z_arch = AXLE_Z + math.sqrt(max(1.0, (WHEEL_RADIUS + 2.0) ** 2 - dx * dx * 0.75))
+        z_arch = AXLE_Z + math.sqrt(max(1.0, (WHEEL_RADIUS + 2.0) ** 2 - dx * dx * 0.72))
         zf = int(round(z_arch))
-        if 16 <= zf <= 21:
-            paint_box(x, x, CY - 3.0, CY + 3.0, zf, zf + 1, G_BLUE, material=art.MAT_SATIN)
+        hw_f = 2.9 if x < 64 else max(1.6, 2.9 - (x - 63) * 0.45)
+        if 16 <= zf <= 20:
+            paint_box(x, x, CY - hw_f, CY + hw_f, zf, zf + 1, G_BLUE, material=art.MAT_SATIN)
 
-    # 4. BOLD RED/ORANGE RACING STRIPES + SIDE INTAKE VENTS ON EXISTING FAIRING SURFACE
-    # Diagonal rear-to-mid racing stripe (matches R in BIKE)
-    stripe_rear = (
+    # 4. AGGRESSIVE RED-ORANGE & SILVER DIAGONAL RACING STRIPES ON SIDE FAIRINGS
+    # Rear-to-mid diagonal red stripe sweeping from tail down toward footboard (matches Aerox photo)
+    stripe_rear_red = (
         vol.occ
-        & (xx >= 6) & (xx <= 35)
+        & (xx >= 7) & (xx <= 36)
         & (np.abs(yy - CY) >= 3.2)
-        & (np.abs((zz - 25.5) + (xx - 8.0) * 0.14) <= 1.25)
+        & (np.abs((zz - 27.5) + (xx - 7.0) * 0.34) <= 1.15)
     )
-    # Forward-angled shark-gill racing slash on blue front fairing (x=50..59, z=19..28)
-    stripe_front = (
+    # Thin silver accent pin-stripe tucked right below the red diagonal slash
+    stripe_rear_silver = (
         vol.occ
-        & (xx >= 50) & (xx <= 59)
+        & (xx >= 11) & (xx <= 35)
         & (np.abs(yy - CY) >= 3.4)
-        & (np.abs((zz - 19.0) - (xx - 50.0) * 0.85) <= 1.15)
+        & (np.abs((zz - 25.4) + (xx - 11.0) * 0.34) <= 0.65)
     )
-    stripe_mask = stripe_rear | stripe_front
-    gid[stripe_mask] = G_STRIPE
-    vol.rgb[stripe_mask] = RAMP_STRIPE[1]
-    vol.mat[stripe_mask] = art.MAT_SATIN
+    # Forward-swept red + silver racing graphics on matte-blue front wing cheeks (x=50..60, z=18..28)
+    stripe_front_red = (
+        vol.occ
+        & (xx >= 50) & (xx <= 60)
+        & (np.abs(yy - CY) >= 3.6)
+        & (np.abs((zz - 19.5) - (xx - 50.0) * 0.72) <= 1.05)
+    )
+    stripe_front_silver = (
+        vol.occ
+        & (xx >= 51) & (xx <= 61)
+        & (np.abs(yy - CY) >= 3.6)
+        & (np.abs((zz - 17.6) - (xx - 51.0) * 0.72) <= 0.65)
+    )
+    red_mask = stripe_rear_red | stripe_front_red
+    silver_mask = (stripe_rear_silver | stripe_front_silver) & ~red_mask
+    gid[red_mask] = G_STRIPE
+    vol.rgb[red_mask] = RAMP_STRIPE[1]
+    vol.mat[red_mask] = art.MAT_SATIN
+    gid[silver_mask] = G_METAL
+    vol.rgb[silver_mask] = RAMP_METAL[2]
+    vol.mat[silver_mask] = art.MAT_SATIN
 
-    # Recessed dark radiator side intakes on lower front blue cheeks (x=55..62, z=18..21)
-    intake = vol.occ & (xx >= 55) & (xx <= 62) & (zz >= 18) & (zz <= 21) & (np.abs(yy - CY) >= 3.5)
+    # Recessed dark lower-chin air vent beneath headlight
+    intake = vol.occ & (xx >= 57) & (xx <= 63) & (zz >= 20) & (zz <= 22) & (np.abs(yy - CY) >= 2.8)
     gid[intake] = G_DARK
     vol.rgb[intake] = RAMP_DARK[0]
     vol.mat[intake] = art.MAT_MATTE
 
-    # 5. STEPPED TWO-TIER SPORT SEAT (dark rear pillion + warm brown rider saddle)
-    # Rear pillion pad (x=10..23, z=28..32)
+    # 5. DUAL-STEPPED MATTE CHARCOAL SPORT SEAT (sculpted continuous profile, x=8..39)
+    # Low sculpted rider bucket (z=25..27) rising sharply at step (x=20..24) to tall pillion tail pad (z=29..32)
+    def seat_prof(u: float):
+        x = 8.0 + u * 31.0
+        if x < 19.0:
+            # High sporty rear pillion pad tapering smoothly into sharp tail
+            t = (x - 8.0) / 11.0
+            hw = 2.0 + 2.4 * (t ** 0.65)
+            zb = 29.0 - 0.5 * t
+            zt = 31.0 + 1.2 * math.sin(t * math.pi * 0.75)
+            return (hw, zb, zt, 0.30, 0.35)
+        if x < 24.5:
+            # Crisp signature Aerox step drop from pillion to rider saddle
+            t = (x - 19.0) / 5.5
+            s = t * t * (3.0 - 2.0 * t)
+            hw = 4.4 + 0.3 * s
+            zb = 28.5 - 4.5 * s
+            zt = 31.6 - 5.0 * s
+            return (hw, zb, zt, 0.28, 0.32)
+        # Low contoured rider seat (z_top ~ 25.5..26.6) tapering into V-cut nose at x=39
+        t = (x - 24.5) / 14.5
+        hw = 4.7 * (1.0 - 0.48 * (t ** 1.35))
+        zb = 24.0 - 2.0 * t
+        zt = 26.6 - 1.2 * math.sin(t * math.pi * 0.65) - 0.6 * t
+        return (max(2.1, hw), zb, zt, 0.28, 0.34)
+
     before = vol.occ.copy()
-    vol.rrect_prism(10, 23, CY - 4.2, CY + 4.2, 28, 32, r=2.0, col=RAMP_DARK[1], taper_top=1.0, material=art.MAT_MATTE)
-    paint_new(before, G_DARK)
-    # Warm brown stitched rider saddle (x=22..40, z=25..31 — clearly readable behind rider's hips)
-    before = vol.occ.copy()
-    vol.rrect_prism(22, 40, CY - 4.6, CY + 4.6, 25, 31, r=2.0, col=RAMP_SEAT[1], taper_top=1.0, material=art.MAT_MATTE)
+    vol.loft(seat_prof, 8, 39, axis="x", center=CY, col=RAMP_SEAT[1], material=art.MAT_MATTE)
     paint_new(before, G_SEAT)
+    # Ensure seat shell cleanly claims G_SEAT even where intersecting upper rear body seam
+    seat_top_zone = vol.occ & (xx >= 9) & (xx <= 38) & (np.abs(yy - CY) <= 4.6) & (
+        ((xx <= 21) & (zz >= 30)) | ((xx > 21) & (zz >= 25))
+    )
+    gid[seat_top_zone] = G_SEAT
+    vol.rgb[seat_top_zone] = RAMP_SEAT[1]
 
     # 6. FRONT TELESCOPIC FORKS, REAR SWINGARM, TWIN SHOCKS & AXLE HUB PINS
-    # Front fork legs (y = CY +- 3.6, flanking 5-wide front tire y=10..14 cleanly with bold chrome gleam)
     for side in (-1.0, 1.0):
         fy = CY + side * 3.6
         before = vol.occ.copy()
-        vol.tapered_limb((FRONT_AXLE_X, fy, AXLE_Z), (52.5, fy, 30.0), 1.2, 1.25, RAMP_METAL[1], material=art.MAT_CHROME)
+        vol.tapered_limb((FRONT_AXLE_X, fy, AXLE_Z), (51.5, fy, 33.5), 1.2, 1.25, RAMP_METAL[1], material=art.MAT_CHROME)
         paint_new(before, G_METAL)
-        # Rear swingarm + twin angled rear shocks (y = CY +- 4.5, flanking 7-wide rear tire y=9..15 cleanly)
+        # Rear swingarm + twin angled rear shocks with red sport coils (visible in open gap above rear tire!)
         ry = CY + side * 4.5
         before = vol.occ.copy()
-        vol.tapered_limb((REAR_AXLE_X, ry, AXLE_Z), (26.0, ry, 11.5), 1.1, 1.25, RAMP_DARK[1], material=art.MAT_MATTE)
+        vol.tapered_limb((REAR_AXLE_X, ry, AXLE_Z), (26.0, ry, 11.0), 1.1, 1.25, RAMP_DARK[1], material=art.MAT_MATTE)
         paint_new(before, G_DARK)
         before = vol.occ.copy()
         vol.tapered_limb(
             (REAR_AXLE_X + 1.0, ry, AXLE_Z + 2.0),
-            (20.0, ry, 23.0),
+            (19.5, ry, 23.5),
             0.95, 0.95,
             RAMP_DARK[1],
             bands=3,
@@ -370,35 +468,59 @@ def build_aerox_chassis(art, include_rider: bool = True):
     paint_box(FRONT_AXLE_X - 1, FRONT_AXLE_X + 1, CY - 3, CY + 3, AXLE_Z - 1, AXLE_Z + 1, G_METAL, material=art.MAT_CHROME)
     paint_box(REAR_AXLE_X - 1, REAR_AXLE_X + 1, CY - 4, CY + 4, AXLE_Z - 1, AXLE_Z + 1, G_METAL, material=art.MAT_CHROME)
 
-    # 7. HANDLEBARS, DASHBOARD CLUSTER & SMOKED SPORT WINDSHIELD
-    # Steering head + cockpit cowl
-    paint_box(49, 56, CY - 3.5, CY + 3.5, 29, 34, G_BLUE, material=art.MAT_SATIN)
-    # Smoked tinted sport windshield (V/v in BIKE: x=54..59, z=33..38)
+    # 7. SLIM HANDLEBAR COWL, SWEPT-BACK SMOKED VISOR FLYSCREEN & ANGLED SPORT MIRRORS (x=44..56)
+    # Compact tapered handlebar binnacle / steering head (x=48..54, z=33..38)
     for step in range(6):
-        wx = 58 - step * 0.7
         wz = 33 + step
-        paint_box(wx - 1.0, wx + 0.5, CY - 3.2 + step * 0.25, CY + 3.2 - step * 0.25, wz, wz, G_VISOR, material=art.MAT_GLASS)
-    # Wide symmetric handlebars + rubber grips (y = CY +- 9.5)
-    before = vol.occ.copy()
-    vol.tapered_limb((51.5, CY - 9.5, 35.0), (52.5, CY, 34.5), 1.1, 1.15, RAMP_DARK[1], material=art.MAT_MATTE)
-    vol.tapered_limb((52.5, CY, 34.5), (51.5, CY + 9.5, 35.0), 1.15, 1.1, RAMP_DARK[1], material=art.MAT_MATTE)
-    paint_new(before, G_DARK)
-    # Sleek sport mirrors on 2px stalks (compact profile, >= 2px wide so zero thin_part blinking)
-    for side in (-1.0, 1.0):
-        my = CY + side * 7.8
-        paint_box(51, 52, my - 0.6, my + 0.6, 36, 38, G_DARK, material=art.MAT_MATTE)
-        paint_box(50, 52, my - 1.2, my + 1.2, 38, 39, G_DARK, material=art.MAT_SATIN)
+        hw_b = 3.2 - step * 0.22
+        paint_box(48 + step * 0.25, 54 - step * 0.35, CY - hw_b, CY + hw_b, wz, wz, G_DARK, material=art.MAT_SATIN)
+    # Subtle matte-blue brow trim at base of handlebar cowl
+    paint_box(51, 55, CY - 2.8, CY + 2.8, 33, 34, G_BLUE, material=art.MAT_SATIN)
 
-    # 8. UPSWEPT RIGHT-SIDE MUFFLER (y = CY+5 .. CY+7, nozzle tip at MUFFLER_ATTACH = (1, 18, 14.5))
+    # Aerodynamic raked-back smoked flyscreen / windshield visor (x=55 -> 49, z=34 -> 40)
+    for step in range(7):
+        wx = 55.2 - step * 0.95
+        wz = 34 + step
+        hw_v = 2.8 - step * 0.22
+        paint_box(wx - 1.1, wx + 0.6, CY - hw_v, CY + hw_v, wz, wz, G_VISOR, material=art.MAT_GLASS)
+
+    # Wide sporty swept-back handlebars + dark grips + silver bar-ends (y = CY +- 9.5)
     before = vol.occ.copy()
-    # Exhaust header pipe from engine right side to canister
-    vol.tapered_limb((24.0, CY + 5.0, 9.0), (14.0, CY + 5.8, 11.5), 1.2, 1.4, RAMP_DARK[1], material=art.MAT_SATIN)
-    # Angled sport muffler canister
-    vol.tapered_limb((14.0, CY + 5.8, 11.5), (3.0, CY + 6.0, 14.5), 1.85, 2.0, RAMP_DARK[1], material=art.MAT_SATIN)
+    vol.tapered_limb((49.5, CY - 9.4, 36.0), (51.5, CY, 35.5), 1.1, 1.15, RAMP_DARK[1], material=art.MAT_MATTE)
+    vol.tapered_limb((51.5, CY, 35.5), (49.5, CY + 9.4, 36.0), 1.15, 1.1, RAMP_DARK[1], material=art.MAT_MATTE)
     paint_new(before, G_DARK)
-    # Brushed metal exhaust end-cap & tip at x=1..3, y=17..19, z=14..16 (matches SS at (1, 38) in BIKE!)
+    # Crisp metallic brake levers & bar-end weights
+    for side in (-1.0, 1.0):
+        paint_box(49, 50, CY + side * 9.5 - 0.5, CY + side * 9.5 + 0.5, 35, 36, G_METAL, material=art.MAT_CHROME)
+
+    # 2 sleek swept-back angled sport mirrors (stalks >= 2px via radius 0.95..1.0 so zero thin_runs blinking!)
+    for side in (-1.0, 1.0):
+        stalk_base = (51.2, CY + side * 4.5, 37.2)
+        stalk_tip = (47.8, CY + side * 8.6, 42.4)
+        before = vol.occ.copy()
+        vol.tapered_limb(stalk_base, stalk_tip, 0.98, 0.92, RAMP_DARK[1], material=art.MAT_MATTE)
+        paint_new(before, G_DARK)
+        # Angled polygonal mirror head swept backward & outward (x=45..48, y=CY+-8.2..10.6, z=42..44)
+        mh_in = (48.0, CY + side * 8.2, 42.6)
+        mh_out = (45.6, CY + side * 10.6, 43.7)
+        before = vol.occ.copy()
+        vol.tapered_limb(mh_in, mh_out, 1.3, 1.15, RAMP_DARK[1], material=art.MAT_SATIN)
+        paint_new(before, G_DARK)
+
+    # 8. LARGE UPSWEPT MATTE-BLACK MUFFLER (x=1..26, right side +y, tip exact at MUFFLER_ATTACH = (1, 18, 14.5))
     before = vol.occ.copy()
-    vol.tapered_limb((3.2, CY + 6.0, 14.5), (1.0, CY + 6.0, 14.5), 1.75, 1.55, RAMP_METAL[1], material=art.MAT_CHROME)
+    # Exhaust header pipe tucking out from right lower engine
+    vol.tapered_limb((26.0, CY + 4.8, 7.8), (18.5, CY + 5.6, 8.8), 1.25, 1.45, RAMP_DARK[1], material=art.MAT_SATIN)
+    # Chunky steeply upswept matte-black Aerox canister (x=18.5..4.0, rising from z=8.8 to z=15.0)
+    vol.tapered_limb((18.5, CY + 5.8, 8.8), (4.0, CY + 6.0, 15.0), 2.15, 2.35, RAMP_DARK[1], material=art.MAT_MATTE)
+    paint_new(before, G_DARK)
+    # Sculpted outer heat-shield ridge along canister side for extra 3/4 depth readability
+    before = vol.occ.copy()
+    vol.tapered_limb((15.5, CY + 7.2, 10.0), (6.5, CY + 7.3, 14.0), 1.1, 1.15, RAMP_SEAT[1], material=art.MAT_SATIN)
+    paint_new(before, G_SEAT)
+    # Brushed metallic exhaust end-cap tapering into exact nozzle coordinate (1, 18, 14.5)
+    before = vol.occ.copy()
+    vol.tapered_limb((4.2, CY + 6.0, 15.0), (1.0, CY + 6.0, 14.5), 2.0, 1.55, RAMP_METAL[1], material=art.MAT_CHROME)
     paint_new(before, G_METAL)
     # Dark recessed exhaust opening right at nozzle center (1, 18, 14.5)
     vol.set(1, int(CY + 6), 14, RAMP_DARK[0], material=art.MAT_MATTE)
@@ -407,126 +529,128 @@ def build_aerox_chassis(art, include_rider: bool = True):
 
     # 9. RIDER: FULL-FACE WHITE HELMET + PURPLE STRIPE + VISOR + PURPLE JACKET + LEGS + SNEAKERS
     if include_rider:
-        # Rider torso (purple hoodie/jacket leaning dynamically forward into wind)
+        # Rider torso (purple hoodie/jacket leaning forward from low dual-stepped saddle bucket)
         for i in range(13):
             t = i / 12.0
-            tx = 33.5 + t * 5.8
-            tz = 29.0 + t * 11.2
+            tx = 32.5 + t * 5.8
+            tz = 27.2 + t * 11.4
             rx = 3.6 + 0.8 * math.sin(t * math.pi)
             ry = 4.6 + 1.1 * math.sin(t * math.pi)
             before = vol.occ.copy()
             vol.ellipsoid(tx, CY, tz, rx, ry, 2.1, RAMP_JACKET[1], material=art.MAT_MATTE)
             paint_new(before, G_JACKET)
 
-        # Rider arms reaching from shoulders to handlebar grips
+        # Rider arms reaching from shoulders to swept-back handlebar grips
         for side in (-1.0, 1.0):
             before = vol.occ.copy()
-            sh_pt = (39.0, CY + side * 4.8, 38.2)
-            el_pt = (44.5, CY + side * 6.4, 35.8)
-            gr_pt = (51.0, CY + side * 7.8, 35.2)
+            sh_pt = (38.0, CY + side * 4.8, 37.2)
+            el_pt = (43.5, CY + side * 6.4, 35.6)
+            gr_pt = (49.6, CY + side * 8.0, 36.0)
             vol.tapered_limb(sh_pt, el_pt, 1.9, 1.7, RAMP_JACKET[1], material=art.MAT_MATTE)
             vol.tapered_limb(el_pt, gr_pt, 1.7, 1.45, RAMP_JACKET[1], material=art.MAT_MATTE)
             paint_new(before, G_JACKET)
-            # Dark riding gloves on grips
+            # Dark riding gloves gripping handlebars
             before = vol.occ.copy()
-            vol.ellipsoid(51.2, CY + side * 8.0, 35.2, 1.6, 1.6, 1.5, RAMP_DARK[1], material=art.MAT_MATTE)
+            vol.ellipsoid(49.6, CY + side * 8.1, 36.0, 1.6, 1.6, 1.5, RAMP_DARK[1], material=art.MAT_MATTE)
             paint_new(before, G_DARK)
 
         # Rider legs (contrasting slate-denim pants) + crisp off-white sneakers with purple accent planted on footboards
-        # Seated pelvis/waist anchor connecting jacket hem to thighs cleanly
-        paint_box(33, 37, CY - 4.8, CY + 4.8, 27, 29, G_PANTS, material=art.MAT_MATTE)
+        # Seated pelvis/waist resting squarely in the low rider seat bucket (z=25..28)
+        paint_box(31, 36, CY - 4.7, CY + 4.7, 25, 28, G_PANTS, material=art.MAT_MATTE)
         for side in (-1.0, 1.0):
-            hip = (35.5, CY + side * 4.9, 28.0)
-            knee = (45.2, CY + side * 6.8, 23.6)
-            ankle = (43.8, CY + side * 6.4, 16.5)
+            hip = (34.2, CY + side * 4.8, 26.6)
+            knee = (44.6, CY + side * 6.5, 22.8)
+            ankle = (43.4, CY + side * 6.2, 16.0)
             before = vol.occ.copy()
-            # Thigh resting over brown saddle, extending forward & slightly outward
-            vol.tapered_limb(hip, knee, 2.35, 2.1, RAMP_PANTS[1], material=art.MAT_MATTE)
+            # Thigh extending forward from low saddle into V-cut leg bay
+            vol.tapered_limb(hip, knee, 2.35, 2.05, RAMP_PANTS[1], material=art.MAT_MATTE)
             # Sculpted bent knee joint bulb (reads clearly from side & front +90 deg)
-            vol.ellipsoid(knee[0] + 0.3, knee[1] + side * 0.15, knee[2], 2.15, 2.05, 2.05, RAMP_PANTS[1], material=art.MAT_MATTE)
+            vol.ellipsoid(knee[0] + 0.3, knee[1] + side * 0.15, knee[2], 2.1, 2.0, 2.0, RAMP_PANTS[1], material=art.MAT_MATTE)
             # Calf / shin descending firmly into footboard bay
-            vol.tapered_limb(knee, ankle, 2.05, 1.65, RAMP_PANTS[1], material=art.MAT_MATTE)
+            vol.tapered_limb(knee, ankle, 2.0, 1.65, RAMP_PANTS[1], material=art.MAT_MATTE)
             paint_new(before, G_PANTS)
 
-            # Crisp off-white sneakers planted squarely on footboard deck (z=13..17, clear of wheel_f well)
-            sy = CY + side * 6.5
-            # Dark grip rubber outsole touching footboard at z=13
-            paint_box(41.5, 48.5, sy - 1.55, sy + 1.55, 13, 13, G_DARK, material=art.MAT_MATTE)
-            # Main off-white sneaker upper & collar (z=14..16)
-            paint_box(41.5, 48.0, sy - 1.65, sy + 1.65, 14, 16, G_SHOE, material=art.MAT_MATTE)
-            # Forward tapered toe box (x=47..49, z=14..15)
-            paint_box(47.0, 49.0, sy - 1.3, sy + 1.3, 14, 15, G_SHOE, material=art.MAT_MATTE)
+            # Crisp off-white sneakers planted squarely on footboard deck (z=12..16, clear of wheel_f well)
+            sy = CY + side * 6.2
+            # Dark grip rubber outsole touching footboard at z=12..13
+            paint_box(41.0, 48.0, sy - 1.5, sy + 1.5, 12, 13, G_DARK, material=art.MAT_MATTE)
+            # Main off-white sneaker upper & collar (z=13..15)
+            paint_box(41.0, 47.5, sy - 1.6, sy + 1.6, 13, 15, G_SHOE, material=art.MAT_MATTE)
+            # Forward tapered toe box (x=46.5..48.5, z=13..14)
+            paint_box(46.5, 48.5, sy - 1.25, sy + 1.25, 13, 14, G_SHOE, material=art.MAT_MATTE)
             # Ankle collar / sneaker tongue meeting pant cuff cleanly
-            paint_box(42.0, 45.2, sy - 1.5, sy + 1.5, 16, 17, G_SHOE, material=art.MAT_MATTE)
+            paint_box(41.5, 44.8, sy - 1.45, sy + 1.45, 15, 16, G_SHOE, material=art.MAT_MATTE)
             # Crisp purple midsole stripe & heel tab accent (#6a00ff matching jacket & helmet)
-            outer_y = sy + side * 1.65
-            paint_box(42.5, 46.5, min(outer_y - side * 0.4, outer_y), max(outer_y - side * 0.4, outer_y), 14, 14, G_JACKET, material=art.MAT_SATIN)
-            paint_box(41.5, 42.3, sy - 1.45, sy + 1.45, 14, 15, G_JACKET, material=art.MAT_SATIN)
+            outer_y = sy + side * 1.6
+            paint_box(42.0, 46.0, min(outer_y - side * 0.4, outer_y), max(outer_y - side * 0.4, outer_y), 13, 13, G_JACKET, material=art.MAT_SATIN)
+            paint_box(41.0, 41.8, sy - 1.4, sy + 1.4, 13, 14, G_JACKET, material=art.MAT_SATIN)
 
         # Neck collar
-        paint_box(36, 39, CY - 2.2, CY + 2.2, 40, 42, G_DARK, material=art.MAT_MATTE)
+        paint_box(35, 38, CY - 2.2, CY + 2.2, 38, 41, G_DARK, material=art.MAT_MATTE)
 
-        # Full-face White Helmet (x=32..42, z=41..51)
+        # Full-face White Helmet (x=31..41, z=40..50, cleanly behind swept mirrors)
         before = vol.occ.copy()
-        vol.ellipsoid(37.2, CY, 46.2, 5.2, 4.6, 4.9, RAMP_HELM[1], material=art.MAT_SATIN)
+        vol.ellipsoid(36.4, CY, 45.2, 5.2, 4.6, 4.9, RAMP_HELM[1], material=art.MAT_SATIN)
         # Slight sporty rear helmet aero spoiler
-        vol.box(31, 33, CY - 2.4, CY + 2.4, 46, 48, col=RAMP_HELM[1], material=art.MAT_SATIN)
+        vol.box(30, 32, CY - 2.4, CY + 2.4, 45, 47, col=RAMP_HELM[1], material=art.MAT_SATIN)
         paint_new(before, G_HELM)
 
-        # Purple helmet racing stripes (h in BIKE: center mohawk stripe + side accents)
+        # Purple helmet racing stripes (center mohawk stripe + side accents)
         helm_vox = vol.occ & (gid == G_HELM)
         helm_stripe = helm_vox & (
-            ((np.abs(yy - CY) <= 1.2) & (zz >= 47) & (xx <= 39))
-            | ((np.abs(yy - CY) >= 3.2) & (xx >= 34) & (xx <= 37) & (zz >= 45) & (zz <= 48))
+            ((np.abs(yy - CY) <= 1.2) & (zz >= 46) & (xx <= 38))
+            | ((np.abs(yy - CY) >= 3.2) & (xx >= 33) & (xx <= 36) & (zz >= 44) & (zz <= 47))
         )
         gid[helm_stripe] = G_JACKET
         vol.rgb[helm_stripe] = RAMP_JACKET[1]
 
-        # Bold wrap-around dark tinted visor on front of helmet (x >= 38, z = 44..48)
-        visor_mask = helm_vox & (xx >= 38) & (zz >= 44) & (zz <= 48) & (np.abs(yy - CY) <= 4.1)
+        # Bold wrap-around dark tinted visor on front of helmet (x >= 37, z = 43..47)
+        visor_mask = helm_vox & (xx >= 37) & (zz >= 43) & (zz <= 47) & (np.abs(yy - CY) <= 4.1)
         gid[visor_mask] = G_VISOR
         vol.rgb[visor_mask] = RAMP_VISOR[1]
         vol.mat[visor_mask] = art.MAT_GLASS
 
-    # 10. EMISSIVE LIGHTS (headlight #f4f6ff, sein #ffb020, taillight #ff2a3c)
+    # 10. EMISSIVE LIGHTS (swept twin LED headlight #f4f6ff, lower-wing amber sein #ffb020, sharp rear taillight #ff2a3c)
     # Apply 3-tone hue-shifted ramp shading first (skips emissives)
     apply_ramp_shading(vol, gid, ramps)
 
-    # Add crisp blue-violet specular reflection pixel band on helmet visor & windshield
+    # Add crisp blue-violet specular reflection pixel band on helmet visor & swept flyscreen visor
     visor_spec = (gid == G_VISOR) & vol.occ & (
-        ((zz == 47) & (xx >= 41) & (yy >= CY - 2) & (yy <= CY + 1))
-        | ((zz == 36) & (xx >= 56) & (yy >= CY - 2) & (yy <= CY))
+        ((zz == 46) & (xx >= 40) & (yy >= CY - 2) & (yy <= CY + 1))
+        | ((zz >= 37) & (zz <= 39) & (xx >= 50) & (xx <= 54) & (yy >= CY - 2) & (yy <= CY + 1))
     )
     vol.rgb[visor_spec] = RAMP_VISOR[2]
 
-    # Add crisp sky-blue fairing crease highlight along top nose & cowl shoulder (#56b4ff)
-    blue_ridge = (gid == G_BLUE) & vol.occ & (xx >= 50) & (xx <= 66) & (zz >= 26) & (np.abs(yy - CY) <= 4.5)
+    # Add crisp matte-blue fairing crease highlight along top nose & cowl shoulder (#56b4ff)
+    blue_ridge = (gid == G_BLUE) & vol.occ & (xx >= 50) & (xx <= 67) & (zz >= 25) & (np.abs(yy - CY) <= 4.8)
     top_b = np.zeros_like(vol.occ)
     top_b[:-1] = ~vol.occ[1:]
     vol.rgb[blue_ridge & top_b] = RAMP_BLUE[2]
 
-    # Now stamp EMISSIVE lamps cleanly on the outer shell so dark mode lights them up!
-    # Dual aggressive V-shaped LED Headlights (#f4f6ff) on front cowl (x=63..68, z=22..27)
+    # Stamp EMISSIVE lamps cleanly on the outer shell so dark mode lights them up!
+    # Aggressive twin swept-back squinted LED Headlights (#f4f6ff) separated by a sharp center nose bridge
     for side in (-1.0, 1.0):
-        for step in range(5):
-            hx = 64 + step
-            hz = 26 - step // 2
-            hy0 = CY + side * (1.8 + (4 - step) * 0.45)
-            for dy in (-0.6, 0.6):
+        for step in range(8):
+            hx = 67 - step
+            hz = int(round(25.2 + step * 0.65))
+            hy0 = CY + side * (2.0 + step * 0.34)
+            for dy in (-0.45, 0.45):
                 yi = int(round(hy0 + dy))
+                if abs(yi - CY) < 1.5:
+                    continue
                 for dz in (0, 1):
                     if 0 <= hx < W and 0 <= yi < L and 0 <= hz + dz < H and vol.occ[hz + dz, yi, hx]:
                         vol.set(hx, yi, hz + dz, EMI_HEADLIGHT, emissive=True, material=art.MAT_GLASS)
-        # Ensure front beak tip has glowing headlight face even where tapered
-        vol.box(65, 68, CY + side * 2.0 - 0.5, CY + side * 2.0 + 0.5, 23, 25, col=EMI_HEADLIGHT, emissive=True, material=art.MAT_GLASS)
+        # Sharp outer-corner DRL slit glow right near the beak tip (keeps center bridge dark/blue)
+        vol.box(65, 67, CY + side * 2.2 - 0.4, CY + side * 2.2 + 0.4, 25, 26, col=EMI_HEADLIGHT, emissive=True, material=art.MAT_GLASS)
 
-    # Amber turn signals / sein (#ffb020) on lower front cheeks (matches Y at x=66..67, z=21 in BIKE)
+    # Amber turn signals / sein (#ffb020) tucked on lower front side wings (x=57..60, z=20..22, matching Aerox photo)
     for side in (-1.0, 1.0):
-        sy = int(round(CY + side * 3.8))
-        vol.box(64, 66, sy, sy + (1 if side > 0 else -1), 20, 21, col=EMI_SEIN, emissive=True, material=art.MAT_GLASS)
+        sy = int(round(CY + side * 4.5))
+        vol.box(57, 60, sy, sy + (1 if side > 0 else -1), 20, 21, col=EMI_SEIN, emissive=True, material=art.MAT_GLASS)
 
-    # Sharp red LED Taillight (#ff2a3c) at rear tail tip (matches r at x=2..3, z=28..29 in BIKE)
-    vol.box(2, 4, CY - 2.0, CY + 2.0, 27, 29, col=EMI_TAILLIGHT, emissive=True, material=art.MAT_GLASS)
+    # Sharp red LED Taillight (#ff2a3c) at upswept rear tail tip (x=2..4, z=28..30)
+    vol.box(2, 4, CY - 1.8, CY + 1.8, 28, 30, col=EMI_TAILLIGHT, emissive=True, material=art.MAT_GLASS)
 
     # Gentle cavity AO inside wheel wells & under seat crevices (skips emissives)
     vol.compute_cavity_ao(strength=0.14)

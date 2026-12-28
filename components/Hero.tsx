@@ -254,6 +254,230 @@ function StreetLampPost({ className, flip = false }: { className?: string; flip?
   );
 }
 
+/** Crisp multi-tone pixel bush cluster (dark & light adaptive, crispEdges). */
+function PixelBushCluster({ className }: { className?: string }) {
+  return (
+    <svg
+      className={`pointer-events-none block select-none ${className ?? ""}`}
+      viewBox="0 0 32 14"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
+      {/* Ground shade under foliage */}
+      <rect x="2" y="12" width="28" height="2" className="fill-[#143625] in-data-[theme=light]:fill-[#265c30]" />
+      {/* Base deep foliage silhouette */}
+      <rect x="1" y="8" width="30" height="5" className="fill-[#1e4d35] in-data-[theme=light]:fill-[#357a40]" />
+      <rect x="3" y="5" width="12" height="4" className="fill-[#1e4d35] in-data-[theme=light]:fill-[#357a40]" />
+      <rect x="11" y="2" width="11" height="7" className="fill-[#1e4d35] in-data-[theme=light]:fill-[#357a40]" />
+      <rect x="20" y="4" width="9" height="5" className="fill-[#1e4d35] in-data-[theme=light]:fill-[#357a40]" />
+      {/* Mid foliage clumps */}
+      <rect x="3" y="6" width="9" height="4" className="fill-[#2f7a4f] in-data-[theme=light]:fill-[#4d9954]" />
+      <rect x="12" y="3" width="9" height="6" className="fill-[#2f7a4f] in-data-[theme=light]:fill-[#4d9954]" />
+      <rect x="21" y="5" width="7" height="5" className="fill-[#2f7a4f] in-data-[theme=light]:fill-[#4d9954]" />
+      {/* Bright sunlit top leaf clusters */}
+      <rect x="5" y="5" width="5" height="2" className="fill-[#47a66a] in-data-[theme=light]:fill-[#72bd6a]" />
+      <rect x="13" y="2" width="6" height="2" className="fill-[#47a66a] in-data-[theme=light]:fill-[#72bd6a]" />
+      <rect x="15" y="4" width="3" height="1" className="fill-[#47a66a] in-data-[theme=light]:fill-[#72bd6a]" />
+      <rect x="22" y="4" width="4" height="2" className="fill-[#47a66a] in-data-[theme=light]:fill-[#72bd6a]" />
+      {/* Subtle tiny pixel blossom accents */}
+      <rect x="7" y="7" width="1" height="1" className="fill-[#ffd166] in-data-[theme=light]:fill-[#fff0a6]" />
+      <rect x="17" y="5" width="1" height="1" className="fill-[#ff9eb5] in-data-[theme=light]:fill-[#ffe082]" />
+      <rect x="25" y="7" width="1" height="1" className="fill-[#ffd166] in-data-[theme=light]:fill-[#fff0a6]" />
+    </svg>
+  );
+}
+
+/** Crisp pixel ornamental yard tree planted beside the house. */
+function PixelYardTree({ className }: { className?: string }) {
+  return (
+    <svg
+      className={`pointer-events-none block select-none ${className ?? ""}`}
+      viewBox="0 0 28 42"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
+      {/* Trunk & root flare */}
+      <rect x="12" y="22" width="4" height="18" className="fill-[#3b261e] in-data-[theme=light]:fill-[#5e3d2c]" />
+      <rect x="13" y="23" width="2" height="17" className="fill-[#54372b] in-data-[theme=light]:fill-[#7d543e]" />
+      <rect x="11" y="38" width="6" height="2" className="fill-[#3b261e] in-data-[theme=light]:fill-[#5e3d2c]" />
+      {/* Lower shaded canopy */}
+      <rect x="3" y="16" width="22" height="8" className="fill-[#143625] in-data-[theme=light]:fill-[#265c30]" />
+      <rect x="2" y="12" width="24" height="8" className="fill-[#1e4d35] in-data-[theme=light]:fill-[#357a40]" />
+      <rect x="5" y="6" width="18" height="8" className="fill-[#1e4d35] in-data-[theme=light]:fill-[#357a40]" />
+      <rect x="9" y="2" width="10" height="5" className="fill-[#1e4d35] in-data-[theme=light]:fill-[#357a40]" />
+      {/* Mid-tone leafy crown */}
+      <rect x="4" y="12" width="19" height="6" className="fill-[#2f7a4f] in-data-[theme=light]:fill-[#4d9954]" />
+      <rect x="6" y="6" width="15" height="7" className="fill-[#2f7a4f] in-data-[theme=light]:fill-[#4d9954]" />
+      <rect x="10" y="3" width="8" height="4" className="fill-[#2f7a4f] in-data-[theme=light]:fill-[#4d9954]" />
+      {/* Bright top leaf highlights */}
+      <rect x="10" y="2" width="6" height="2" className="fill-[#47a66a] in-data-[theme=light]:fill-[#72bd6a]" />
+      <rect x="7" y="6" width="6" height="2" className="fill-[#47a66a] in-data-[theme=light]:fill-[#72bd6a]" />
+      <rect x="16" y="7" width="4" height="2" className="fill-[#47a66a] in-data-[theme=light]:fill-[#72bd6a]" />
+      <rect x="5" y="12" width="5" height="2" className="fill-[#47a66a] in-data-[theme=light]:fill-[#72bd6a]" />
+      {/* Low root bush */}
+      <rect x="6" y="37" width="16" height="5" className="fill-[#1e4d35] in-data-[theme=light]:fill-[#357a40]" />
+      <rect x="8" y="36" width="12" height="4" className="fill-[#2f7a4f] in-data-[theme=light]:fill-[#4d9954]" />
+      <rect x="9" y="36" width="5" height="1" className="fill-[#47a66a] in-data-[theme=light]:fill-[#72bd6a]" />
+      <rect x="16" y="37" width="3" height="1" className="fill-[#47a66a] in-data-[theme=light]:fill-[#72bd6a]" />
+    </svg>
+  );
+}
+
+/** Beat 6 Front Yard: opaque gray concrete courtyard, angled road turn-in apron, back grass strip & pixel greenery. */
+function FrontYard({ riderFloor }: { riderFloor: string }) {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+      {/* Main full-height yard base covering 100% of road surface & lane dashes under yard and house */}
+      <div className="pointer-events-none absolute bottom-0 right-0 flex h-[25svh] w-[88vw] flex-col lg:h-[27svh] lg:w-[82vw]">
+        {/* Left angled driveway turn-in apron: transitions asphalt road smoothly onto the concrete front yard */}
+        <svg
+          className="pointer-events-none absolute bottom-0 right-full -mr-px h-full w-[11vw] min-w-[44px] max-w-[136px]"
+          viewBox="0 0 28 36"
+          preserveAspectRatio="none"
+          shapeRendering="crispEdges"
+        >
+          {/* Stepped grass shoulder rising above road curb into the back grass border */}
+          <rect x="22" y="0" width="6" height="6" className="fill-[#1e4d35] in-data-[theme=light]:fill-[#357a40]" />
+          <rect x="19" y="2" width="9" height="4" className="fill-[#1e4d35] in-data-[theme=light]:fill-[#357a40]" />
+          <rect x="15" y="4" width="13" height="2" className="fill-[#1e4d35] in-data-[theme=light]:fill-[#357a40]" />
+          <rect x="22" y="0" width="6" height="2" className="fill-[#2f7a4f] in-data-[theme=light]:fill-[#4d9954]" />
+          <rect x="19" y="2" width="9" height="2" className="fill-[#2f7a4f] in-data-[theme=light]:fill-[#4d9954]" />
+          <rect x="23" y="0" width="5" height="1" className="fill-[#47a66a] in-data-[theme=light]:fill-[#72bd6a]" />
+          <rect x="19" y="2" width="4" height="1" className="fill-[#47a66a] in-data-[theme=light]:fill-[#72bd6a]" />
+
+          {/* Curved stone garden curb turning from the street into the yard border */}
+          <rect x="14" y="6" width="14" height="1" className="fill-[#7d788f] in-data-[theme=light]:fill-[#e5dfd3]" />
+          <rect x="14" y="7" width="14" height="1" className="fill-[#464159] in-data-[theme=light]:fill-[#9e9587]" />
+
+          {/* Angled concrete driveway ramp fanning down-left onto the road asphalt */}
+          <rect x="13" y="8" width="15" height="4" className="fill-[#555163] in-data-[theme=light]:fill-[#c4bdb2]" />
+          <rect x="11" y="12" width="17" height="4" className="fill-[#555163] in-data-[theme=light]:fill-[#c4bdb2]" />
+          <rect x="9" y="16" width="19" height="4" className="fill-[#555163] in-data-[theme=light]:fill-[#c4bdb2]" />
+          <rect x="7" y="20" width="21" height="4" className="fill-[#555163] in-data-[theme=light]:fill-[#c4bdb2]" />
+          <rect x="5" y="24" width="23" height="4" className="fill-[#555163] in-data-[theme=light]:fill-[#c4bdb2]" />
+          <rect x="3" y="28" width="25" height="4" className="fill-[#555163] in-data-[theme=light]:fill-[#c4bdb2]" />
+          <rect x="1" y="32" width="27" height="4" className="fill-[#555163] in-data-[theme=light]:fill-[#c4bdb2]" />
+
+          {/* Subtle under-curb apron shadow */}
+          <rect x="14" y="8" width="14" height="2" className="fill-[#464254] in-data-[theme=light]:fill-[#b3aca0]" />
+
+          {/* Crisp stepped stone driveway apron edge separating asphalt and concrete */}
+          <rect x="12" y="8" width="2" height="4" className="fill-[#756f8a] in-data-[theme=light]:fill-[#dfd8cb]" />
+          <rect x="10" y="12" width="2" height="4" className="fill-[#756f8a] in-data-[theme=light]:fill-[#dfd8cb]" />
+          <rect x="8" y="16" width="2" height="4" className="fill-[#756f8a] in-data-[theme=light]:fill-[#dfd8cb]" />
+          <rect x="6" y="20" width="2" height="4" className="fill-[#756f8a] in-data-[theme=light]:fill-[#dfd8cb]" />
+          <rect x="4" y="24" width="2" height="4" className="fill-[#756f8a] in-data-[theme=light]:fill-[#dfd8cb]" />
+          <rect x="2" y="28" width="2" height="4" className="fill-[#756f8a] in-data-[theme=light]:fill-[#dfd8cb]" />
+          <rect x="0" y="32" width="2" height="4" className="fill-[#756f8a] in-data-[theme=light]:fill-[#dfd8cb]" />
+
+          {/* Asphalt threshold contact shadow along outer ramp edge */}
+          <rect x="11" y="8" width="1" height="4" className="fill-[#1c1926] in-data-[theme=light]:fill-[#6e675d]" />
+          <rect x="9" y="12" width="1" height="4" className="fill-[#1c1926] in-data-[theme=light]:fill-[#6e675d]" />
+          <rect x="7" y="16" width="1" height="4" className="fill-[#1c1926] in-data-[theme=light]:fill-[#6e675d]" />
+          <rect x="5" y="20" width="1" height="4" className="fill-[#1c1926] in-data-[theme=light]:fill-[#6e675d]" />
+          <rect x="3" y="24" width="1" height="4" className="fill-[#1c1926] in-data-[theme=light]:fill-[#6e675d]" />
+          <rect x="1" y="28" width="1" height="4" className="fill-[#1c1926] in-data-[theme=light]:fill-[#6e675d]" />
+
+          {/* Concrete ramp expansion seam */}
+          <rect x="17" y="14" width="11" height="1" className="fill-[#433f52] in-data-[theme=light]:fill-[#aba397]" />
+          <rect x="11" y="25" width="17" height="1" className="fill-[#433f52] in-data-[theme=light]:fill-[#aba397]" />
+        </svg>
+
+        {/* Back pixel grass strip running along the top of the front yard (above L6a curb) */}
+        <div className="relative h-[16.7%] w-full bg-[#1e4d35] in-data-[theme=light]:bg-[#357a40]">
+          <div className="h-[58%] w-full bg-[#2f7a4f] in-data-[theme=light]:bg-[#4d9954]" />
+          <div className="absolute inset-x-0 top-0 h-[3px] bg-[#47a66a] in-data-[theme=light]:bg-[#72bd6a]" />
+          {/* Crisp pixel grass blade tufts along top edge */}
+          <div
+            className="absolute inset-x-0 -top-1 h-1 opacity-95 in-data-[theme=light]:hidden"
+            style={{
+              backgroundImage:
+                "repeating-linear-gradient(90deg, #47a66a 0 6px, transparent 6px 14px, #2f7a4f 14px 20px, transparent 20px 30px)",
+            }}
+          />
+          <div
+            className="absolute inset-x-0 -top-1 hidden h-1 in-data-[theme=light]:block"
+            style={{
+              backgroundImage:
+                "repeating-linear-gradient(90deg, #72bd6a 0 6px, transparent 6px 14px, #4d9954 14px 20px, transparent 20px 30px)",
+            }}
+          />
+        </div>
+
+        {/* Stepped stone garden curb dividing grass strip from concrete front yard */}
+        <div className="h-[5.6%] w-full border-t-2 border-t-[#7d788f] bg-[#5e5970] border-b-2 border-b-[#383447] in-data-[theme=light]:border-t-[#e5dfd3] in-data-[theme=light]:bg-[#aba396] in-data-[theme=light]:border-b-[#8a8275]" />
+
+        {/* Solid opaque gray concrete courtyard slab (0 road pixels visible beneath yard or house) */}
+        <div className="relative flex-1 w-full bg-[#555163] in-data-[theme=light]:bg-[#c4bdb2]">
+          {/* Under-curb shadow band */}
+          <div className="h-2 w-full bg-[#464254] in-data-[theme=light]:bg-[#b3aca0]" />
+          {/* Concrete expansion joints */}
+          <div className="absolute inset-y-0 left-[18%] w-[2px] bg-[#433f52]/85 in-data-[theme=light]:bg-[#a8a093]/85" />
+          <div className="absolute inset-y-0 left-[40%] w-[2px] bg-[#433f52]/85 in-data-[theme=light]:bg-[#a8a093]/85" />
+          <div className="absolute inset-y-0 left-[62%] w-[2px] bg-[#433f52]/85 in-data-[theme=light]:bg-[#a8a093]/85" />
+          <div className="absolute inset-y-0 left-[82%] w-[2px] bg-[#433f52]/85 in-data-[theme=light]:bg-[#a8a093]/85" />
+          <div className="absolute inset-x-0 top-[48%] h-[2px] bg-[#433f52]/75 in-data-[theme=light]:bg-[#a8a093]/75" />
+          {/* Subtle lighter paving walkway strip leading toward the front door */}
+          <div className="absolute left-[22%] top-[16%] h-3 w-[30%] border border-[#433f52]/40 bg-[#625d73]/60 in-data-[theme=light]:border-[#9e9689]/40 in-data-[theme=light]:bg-[#d4cdc2]/75 lg:left-[26%] lg:w-[26%]" />
+          {/* Pixel concrete texture speckles */}
+          <span className="absolute left-[10%] top-[28%] h-1 w-2 bg-[#474357] in-data-[theme=light]:bg-[#b0a89b]" />
+          <span className="absolute left-[31%] top-[68%] h-1 w-2 bg-[#666178] in-data-[theme=light]:bg-[#d6cfc4]" />
+          <span className="absolute left-[52%] top-[34%] h-1 w-1.5 bg-[#474357] in-data-[theme=light]:bg-[#b0a89b]" />
+          <span className="absolute left-[71%] top-[62%] h-1 w-2 bg-[#666178] in-data-[theme=light]:bg-[#d6cfc4]" />
+        </div>
+
+        {/* Aspect-preserving pixel greenery bushes seated along the back grass border */}
+        <PixelBushCluster className="absolute bottom-[84%] left-[2%] h-[5.2svh] max-h-[46px] w-auto lg:h-[6.4svh] lg:max-h-[56px]" />
+        <PixelBushCluster className="absolute bottom-[84%] left-[24%] h-[4.4svh] max-h-[38px] w-auto lg:left-[23%] lg:h-[5.4svh] lg:max-h-[48px]" />
+      </div>
+
+      {/* Ornamental pixel yard tree planted beside the left wall of Rel's house */}
+      <PixelYardTree className="absolute bottom-[21.5svh] right-[calc(46vw-6px)] h-[14svh] max-h-[120px] w-auto lg:bottom-[23svh] lg:right-[calc(min(38vw,540px)-8px)] lg:h-[20svh] lg:max-h-[184px]" />
+
+      {/* Front-of-house low porch greenery & potted plants seated at riderFloor (in front of PixelHouse plinth) */}
+      <div
+        className="pointer-events-none absolute right-0 z-20 flex w-[46vw] items-end justify-between px-1 lg:w-[min(38vw,540px)] lg:px-2"
+        style={{ bottom: riderFloor }}
+      >
+        {/* Terracotta potted leafy plant flanking the left side of the front doorstep */}
+        <svg
+          className="h-[4.2svh] max-h-[38px] w-auto -translate-x-2 lg:h-[5.4svh] lg:max-h-[48px]"
+          viewBox="0 0 12 16"
+          shapeRendering="crispEdges"
+        >
+          <rect x="3" y="11" width="6" height="5" className="fill-[#7d4029] in-data-[theme=light]:fill-[#a85032]" />
+          <rect x="2" y="10" width="8" height="2" className="fill-[#9e5337] in-data-[theme=light]:fill-[#c76442]" />
+          <rect x="4" y="12" width="2" height="3" className="fill-[#9e5337] in-data-[theme=light]:fill-[#c76442]" />
+          <rect x="2" y="5" width="8" height="5" className="fill-[#1e4d35] in-data-[theme=light]:fill-[#357a40]" />
+          <rect x="3" y="3" width="6" height="6" className="fill-[#2f7a4f] in-data-[theme=light]:fill-[#4d9954]" />
+          <rect x="4" y="2" width="4" height="2" className="fill-[#47a66a] in-data-[theme=light]:fill-[#72bd6a]" />
+          <rect x="2" y="6" width="2" height="2" className="fill-[#47a66a] in-data-[theme=light]:fill-[#72bd6a]" />
+        </svg>
+
+        {/* Trimmed pixel hedge planter tucked beneath the large 4-pane house window */}
+        <svg
+          className="mr-[16%] h-[3.8svh] max-h-[34px] w-auto lg:mr-[22%] lg:h-[4.8svh] lg:max-h-[42px]"
+          viewBox="0 0 36 12"
+          shapeRendering="crispEdges"
+        >
+          {/* Low stone planter curb */}
+          <rect x="1" y="9" width="34" height="3" className="fill-[#3b3652] in-data-[theme=light]:fill-[#8a7f72]" />
+          <rect x="1" y="9" width="34" height="1" className="fill-[#5e5780] in-data-[theme=light]:fill-[#b5aa9c]" />
+          {/* Lush layered pixel hedge */}
+          <rect x="2" y="4" width="32" height="5" className="fill-[#1e4d35] in-data-[theme=light]:fill-[#357a40]" />
+          <rect x="3" y="2" width="30" height="6" className="fill-[#2f7a4f] in-data-[theme=light]:fill-[#4d9954]" />
+          <rect x="4" y="1" width="7" height="2" className="fill-[#47a66a] in-data-[theme=light]:fill-[#72bd6a]" />
+          <rect x="14" y="1" width="9" height="2" className="fill-[#47a66a] in-data-[theme=light]:fill-[#72bd6a]" />
+          <rect x="26" y="2" width="6" height="2" className="fill-[#47a66a] in-data-[theme=light]:fill-[#72bd6a]" />
+          <rect x="9" y="4" width="1" height="1" className="fill-[#ffd166] in-data-[theme=light]:fill-[#fff0a6]" />
+          <rect x="21" y="5" width="1" height="1" className="fill-[#ff9eb5] in-data-[theme=light]:fill-[#ffe082]" />
+          <rect x="30" y="4" width="1" height="1" className="fill-[#ffd166] in-data-[theme=light]:fill-[#fff0a6]" />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
 const HOUSE_ROOF_STEPS = Array.from({ length: 22 }, (_, i) => i);
 
 /** Full-height pixel-art house anchored at right-0 bottom-0 (z-[45]), single sloped roof rising right. */
@@ -833,8 +1057,26 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
     if (!ride) return;
 
     // Ensure off-screen billboards, finale CTAs & clickable house are inert immediately on mount before the first rAF tick.
-    for (const el of billboardRefs.current) {
-      if (el) el.inert = true;
+    const decodeCleanups: (() => void)[] = [];
+    for (let slot = 0; slot < billboardRefs.current.length; slot++) {
+      const el = billboardRefs.current[slot];
+      if (!el) continue;
+      el.inert = true;
+      // Pre-decode all 3 project billboard thumbnails at p = 0 so they never flash or pop in on Beats 3-5.
+      if (slot >= 1) {
+        const img = el.querySelector("img");
+        if (img) {
+          const predecode = () => {
+            img.decode?.().catch(() => {});
+          };
+          if (img.complete) {
+            predecode();
+          } else {
+            img.addEventListener("load", predecode, { once: true });
+            decodeCleanups.push(() => img.removeEventListener("load", predecode));
+          }
+        }
+      }
     }
     if (parkCtaRef.current) {
       parkCtaRef.current.inert = true;
@@ -967,15 +1209,18 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
 
         const vw = window.innerWidth;
         const park = frame.park;
-        const parkBaySettled = reduced
-          ? park.bayOpacity
-          : clamp(1 - park.bayXVw / 105);
-        // On mobile/tablet, smoothly shift bike left during Beat 6 so front stops cleanly before the right-edge house.
-        const mobileParkShiftX =
-          vw < 1024 ? -Math.min(82, Math.max(48, vw * 0.195)) * parkBaySettled : 0;
+        const houseW = vw >= 1024 ? Math.min(vw * 0.38, 540) : vw * 0.46;
+        const houseLeft = vw - houseW;
+        // Drive smoothly forward onto the front yard concrete on desktop (+12vw..+15vw) and into a safe yard slot on mobile.
+        const parkDriveX =
+          vw >= 1024
+            ? Math.min(vw * 0.15, Math.max(vw * 0.12, houseLeft - (vw * 0.22 + 30 * curScale) - 110)) *
+              park.parkDriveT
+            : Math.max(-52, Math.min(vw * 0.04, houseLeft - (vw * 0.5 + 26 * curScale) - 24)) *
+              park.parkDriveT;
 
         if (bikeDriftRef.current) {
-          bikeDriftRef.current.style.transform = `translate3d(${(driftCurrent + mobileParkShiftX).toFixed(2)}px, 0, 0)`;
+          bikeDriftRef.current.style.transform = `translate3d(${(driftCurrent + parkDriveX).toFixed(2)}px, 0, 0)`;
         }
 
         // 2. Sky & Surabaya city parallax layers
@@ -1108,14 +1353,14 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
             const riderOpacity = reduced ? 1 : clamp(range(park.dismountT, 0.05, 0.16));
             let walkDist: number;
             if (vw >= 1024) {
-              const houseW = Math.min(vw * 0.38, 540);
-              const houseLeft = vw - houseW;
-              const seatX = vw * 0.22 - 4 * curScale;
+              const seatX = vw * 0.22 + parkDriveX - 4 * curScale;
               const desiredStopX =
-                houseLeft - Math.min(108, Math.max(52, (houseLeft - seatX) * 0.22));
-              walkDist = Math.max(120, Math.min(460, desiredStopX - seatX));
+                houseLeft - Math.min(72, Math.max(42, (houseLeft - seatX) * 0.18));
+              walkDist = Math.max(100, desiredStopX - seatX);
             } else {
-              walkDist = Math.min(104, Math.max(66, vw * 0.195));
+              const seatX = vw * 0.5 + parkDriveX - 4 * curScale;
+              const desiredStopX = houseLeft - 10 * curScale;
+              walkDist = Math.max(52, desiredStopX - seatX);
             }
 
             const stepDownY = reduced
@@ -1196,6 +1441,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
 
     return () => {
       stopDrive();
+      for (const off of decodeCleanups) off();
       window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointerMove);
       document.documentElement.removeEventListener("pointerleave", onPointerLeave);
@@ -1278,14 +1524,14 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
           </TiledStrip>
         </div>
 
-        {/* Beat 6 Pixel Street Lamp (z-[32]: planted strictly BEHIND L6a road curb, never on the asphalt) */}
+        {/* Beat 6 Pixel Street Lamp (z-[32]: planted strictly BEHIND L6a road curb beside the driveway turn-in) */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[32]">
           <div
             ref={parkLampRef}
             className="pointer-events-none absolute inset-0 will-change-transform"
             style={{ opacity: 0, visibility: "hidden", transform: "translate3d(105vw, 0, 0)" }}
           >
-            <div className="pointer-events-none absolute bottom-[22svh] right-[calc(46vw+6px)] lg:bottom-[24svh] lg:right-[calc(min(38vw,540px)+14px)]">
+            <div className="pointer-events-none absolute bottom-[22svh] left-[5vw] lg:bottom-[24svh] lg:left-[10vw]">
               <StreetLampPost className="h-[28svh] max-h-[210px] w-auto lg:h-[40svh] lg:max-h-[330px]" />
             </div>
           </div>
@@ -1374,11 +1620,20 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
                 style={{ opacity: 0, visibility: "hidden", transform: "translate3d(105vw, 0, 0)" }}
               >
                 <RoadsideBillboardFrame>
-                  <div className="relative h-[116px] w-full overflow-hidden border-b-2 border-[#4a4270]/60 bg-[#121020] in-data-[theme=light]:border-[#5c5247]/40 in-data-[theme=light]:bg-[#e4dac7] sm:h-[144px] lg:h-[min(24svh,260px)]">
+                  <div
+                    className={`relative h-[116px] w-full overflow-hidden border-b-2 border-[#4a4270]/60 in-data-[theme=light]:border-[#5c5247]/40 sm:h-[144px] lg:h-[min(24svh,260px)] ${
+                      item.src.includes("/nulis/") || item.title === "Nulis"
+                        ? "bg-white"
+                        : "bg-[#121022]"
+                    }`}
+                  >
                     <Image
                       src={item.src}
                       alt={item.alt ?? item.title ?? ""}
                       fill
+                      preload
+                      loading="eager"
+                      decoding="sync"
                       sizes="(min-width: 1024px) 520px, calc(100vw - 32px)"
                       className="object-cover"
                       style={{ objectPosition: `${50 + (item.alignX ?? 0) * 50}% 50%` }}
@@ -1458,29 +1713,19 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
           </h1>
         </div>
 
-        {/* Beat 6 Pixel House aligned to standing rider's floor level + gray concrete slab beneath (z-[45]) */}
-        <div className="pointer-events-none absolute inset-0 z-[45]">
+        {/* Beat 6 FrontYard (z-[44], fully covering L6a road beneath house & yard) + PixelHouse aligned to riderFloor */}
+        <div className="pointer-events-none absolute inset-0 z-[44]">
           <div
             ref={parkSceneRef}
             className="pointer-events-none absolute inset-0 will-change-transform"
             style={{ opacity: 0, visibility: "hidden", transform: "translate3d(105vw, 0, 0)" }}
           >
-            {/* Gray pixel concrete slab directly beneath Rel's house (flush from bottom-0 up to riderFloor) */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-0 right-0 w-[46vw] border-l-4 border-t-4 border-l-[#3c3948] border-t-[#7d788f] bg-[#555163] in-data-[theme=light]:border-l-[#999284] in-data-[theme=light]:border-t-[#e0d9cc] in-data-[theme=light]:bg-[#c2bbb0] lg:w-[min(38vw,540px)]"
-              style={{ height: riderFloor }}
-            >
-              {/* Subtle concrete slab shadow strip & expansion joints */}
-              <div className="h-2 w-full bg-[#454152] in-data-[theme=light]:bg-[#b0a99d]" />
-              <div className="absolute inset-y-0 left-[28%] w-1 bg-[#454152]/80 in-data-[theme=light]:bg-[#a69f93]/80" />
-              <div className="absolute inset-y-0 left-[64%] w-1 bg-[#454152]/80 in-data-[theme=light]:bg-[#a69f93]/80" />
-              <div className="absolute inset-x-0 top-[52%] h-1 bg-[#454152]/65 in-data-[theme=light]:bg-[#a69f93]/65" />
-            </div>
+            {/* Concrete front yard slab + driveway road turn-in apron + pixel greenery */}
+            <FrontYard riderFloor={riderFloor} />
 
-            {/* Clickable PixelHouse sitting flush on the gray concrete slab aligned with standing rider's shoes */}
+            {/* Clickable PixelHouse sitting flush on the right side of the gray concrete courtyard */}
             <div
-              className="pointer-events-none absolute right-0 h-[34svh] w-[46vw] lg:h-[46svh] lg:w-[min(38vw,540px)]"
+              className="pointer-events-none absolute right-0 z-10 h-[34svh] w-[46vw] lg:h-[46svh] lg:w-[min(38vw,540px)]"
               style={{ bottom: riderFloor }}
             >
               <Link
@@ -1579,7 +1824,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
               <div ref={riderBikeWrapRef} className="relative">
                 <SpriteStackCanvas
                   ref={spriteRef}
-                  src="/sprites/aerox?v=3"
+                  src="/sprites/aerox?v=4"
                   scale={scale}
                   pose={INITIAL_POSE}
                   reducedPose={isParked ? REDUCED_PARK_POSE : REDUCED_POSE}
@@ -1603,7 +1848,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
               >
                 <SpriteStackCanvas
                   ref={emptySpriteRef}
-                  src="/sprites/aerox-empty?v=3"
+                  src="/sprites/aerox-empty?v=4"
                   scale={scale}
                   pose={REDUCED_PARK_POSE}
                   reducedPose={REDUCED_PARK_POSE}

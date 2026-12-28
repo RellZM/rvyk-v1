@@ -48,6 +48,7 @@ export interface BillboardFrame {
 export interface ParkFinaleFrame {
   bayXVw: number;
   bayOpacity: number;
+  parkDriveT: number;
   headlampOpacity: number;
   dismountT: number;
   bubbleOpacity: number;
@@ -250,6 +251,7 @@ export function evaluateRoadtrip(rawP: number, reduced: boolean): RoadtripFrame 
   const parkBayOpacity = reduced
     ? smoothstep(range(p, 0.845, 0.87))
     : clamp(range(p, 0.84, 0.865));
+  const parkDriveT = reduced ? (p >= 0.895 ? 1 : 0) : smootherstep(range(p, 0.84, 0.895));
   const parkHeadlampOpacity = reduced
     ? p >= 0.895
       ? 1
@@ -261,6 +263,7 @@ export function evaluateRoadtrip(rawP: number, reduced: boolean): RoadtripFrame 
   const park: ParkFinaleFrame = {
     bayXVw: parkBayXVw,
     bayOpacity: parkBayOpacity,
+    parkDriveT,
     headlampOpacity: parkHeadlampOpacity,
     dismountT,
     bubbleOpacity: reduced ? (p >= 0.895 ? 1 : 0) : parkBubbleIn,

@@ -14,11 +14,11 @@
     {
       "name": "chassis",
       "w": 70,
-      "l": 21,
-      "h": 46,
+      "l": 23,
+      "h": 45,
       "offset": [
         0.0,
-        2.0,
+        1.0,
         6.0
       ],
       "pivot": [
@@ -28,7 +28,7 @@
       ],
       "axis": null,
       "slices": "chassis_slices.png",
-      "voxels": 14340,
+      "voxels": 14202,
       "attach": [
         1.0,
         18.0,
@@ -194,24 +194,24 @@
     }
   },
   "atlas": {
-    "width": 3220,
-    "height": 33,
+    "width": 3150,
+    "height": 35,
     "slices": "atlas_slices.png",
     "parts": {
       "chassis": {
         "y": 0,
         "w": 70,
-        "l": 21,
-        "h": 46
+        "l": 23,
+        "h": 45
       },
       "wheel_f": {
-        "y": 21,
+        "y": 23,
         "w": 17,
         "l": 5,
         "h": 18
       },
       "wheel_r": {
-        "y": 26,
+        "y": 28,
         "w": 17,
         "l": 7,
         "h": 18
