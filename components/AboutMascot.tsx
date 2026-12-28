@@ -20,6 +20,10 @@ import Mascot, {
   type Expression,
 } from "@/components/Mascot";
 import SpriteStackCanvas from "@/components/SpriteStackCanvas";
+import { loadRig } from "@/lib/sprite-stack";
+
+// Warm the shared rig cache as soon as this chunk loads so the 3D avatar is ready before it mounts.
+if (typeof window !== "undefined") void loadRig("/sprites/mascot?v=2").catch(() => {});
 
 const FLOAT_SIZE = 84;
 const SAFE_X = 8;
@@ -236,8 +240,14 @@ function FloatingMascot() {
     if (!d.moved) {
       if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
       d.moved = true;
-      setPressed(false);
-      if (openRef.current) close();
+      if (openRef.current) {
+        if (bubbleTimer.current) {
+          clearTimeout(bubbleTimer.current);
+          bubbleTimer.current = null;
+        }
+        openRef.current = false;
+        setOpen(false);
+      }
     }
 
     const next = clampPos(d.originX + dx, d.originY + dy);
@@ -334,10 +344,10 @@ function FloatingMascot() {
             }
           }}
           onKeyDown={(e) => e.key === "Escape" && close()}
-          className="relative flex h-[84px] w-[84px] cursor-grab touch-none select-none items-center justify-center rounded-full bg-background/75 shadow-[0_8px_24px_rgba(0,0,0,0.22)] ring-1 ring-foreground/10 backdrop-blur-xs transition-transform duration-150 ease-out active:scale-95 active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#6A00FF] motion-reduce:transition-none motion-reduce:active:scale-100"
+          className="relative flex h-[84px] w-[84px] cursor-grab touch-none select-none items-center justify-center transition-transform duration-150 ease-out active:scale-95 active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#6A00FF] motion-reduce:transition-none motion-reduce:active:scale-100"
         >
           <SpriteStackCanvas
-            src="/sprites/mascot"
+            src="/sprites/mascot?v=2"
             scale={2}
             pose={INITIAL_POSE}
             reducedPose={REDUCED_POSE}
@@ -360,10 +370,6 @@ function FloatingMascot() {
               />
             }
             className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-          />
-          <span
-            aria-hidden
-            className="pointer-events-none absolute bottom-1.5 left-1/2 h-0.5 w-5 -translate-x-1/2 rounded-full bg-foreground/25"
           />
         </button>
       </div>

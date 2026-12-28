@@ -370,7 +370,6 @@ export default function Mascot() {
     if (!a.dragMoved) {
       if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
       a.dragMoved = true;
-      setPressed(false);
       e.currentTarget.setPointerCapture?.(e.pointerId);
     }
 
@@ -465,7 +464,7 @@ export default function Mascot() {
       >
         <SpriteStackCanvas
           ref={mascotRef}
-          src="/sprites/mascot"
+          src="/sprites/mascot?v=2"
           scale={scale}
           pose={INITIAL_POSE}
           reducedPose={REDUCED_POSE}

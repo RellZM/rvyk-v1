@@ -535,7 +535,7 @@ const SpriteStackCanvas = forwardRef<SpriteStackCanvasHandle, SpriteStackCanvasP
           role={alt && !isHidden ? "img" : undefined}
           aria-label={alt && !isHidden ? alt : undefined}
           aria-hidden={isHidden ? true : undefined}
-          className="block [image-rendering:pixelated]"
+          className="block transition-opacity duration-300 ease-out [image-rendering:pixelated] motion-reduce:transition-none"
           style={{
             width: stageSize ? stageSize[0] * intScale : undefined,
             height: stageSize ? stageSize[1] * intScale : undefined,

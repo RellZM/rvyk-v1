@@ -201,8 +201,17 @@ def build_eye_decals(out_dir: Path) -> dict[str, dict]:
                     for dx in (0, 1):
                         if sub[dy, gx + dx] == "E":
                             rgba[dy, gx + dx] = EYE_GLINT
-        elif expr in ("hover", "active"):
+        elif expr == "hover":
             # Subtle 3x2 cheek blush pixels below outer corners of eyes
+            for bx0 in (0, 21):
+                rgba[6:8, bx0 : bx0 + 3] = EYE_BLUSH
+        elif expr == "active":
+            # Held / pressed face: crisp 5x5 pixel X eyes (XX) plus the same cheek blush
+            rgba[:] = 0
+            for ex0 in (1, 17):
+                for k in range(5):
+                    rgba[k, ex0 + k] = EYE_INK
+                    rgba[k, ex0 + 4 - k] = EYE_INK
             for bx0 in (0, 21):
                 rgba[6:8, bx0 : bx0 + 3] = EYE_BLUSH
 
