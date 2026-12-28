@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import {
   useCallback,
   useEffect,
@@ -476,16 +475,6 @@ export default function Mascot() {
           outlineColors={MASCOT_OUTLINE}
           emissive={false}
           aria-hidden
-          fallback={
-            <Image
-              src="/mascot/mascot-base.svg"
-              alt=""
-              width={144}
-              height={144}
-              aria-hidden
-              className="my-auto h-36 w-36 sm:h-44 sm:w-44"
-            />
-          }
           className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
         />
       </button>

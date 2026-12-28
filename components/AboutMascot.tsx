@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import {
   useCallback,
   useEffect,
@@ -359,16 +358,6 @@ function FloatingMascot() {
             outlineColors={MASCOT_OUTLINE}
             emissive={false}
             aria-hidden
-            fallback={
-              <Image
-                src="/mascot/mascot-base.svg"
-                alt=""
-                width={64}
-                height={64}
-                aria-hidden
-                className="h-16 w-16"
-              />
-            }
             className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
           />
         </button>
