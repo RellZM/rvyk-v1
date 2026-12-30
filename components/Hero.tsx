@@ -1902,7 +1902,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
               <span className="relative inline-block">
                 Nothing.
                 <span
-                  className="absolute left-0 right-0 top-[52%] h-[2.5px] -translate-y-1/2 bg-foreground sm:h-[3px] lg:h-[max(3px,0.05em)]"
+                  className="absolute left-0 right-0 top-[52%] h-[2.5px] -translate-y-1/2 bg-white sm:h-[3px] lg:h-[max(3px,0.05em)]"
                   aria-hidden="true"
                 />
               </span>

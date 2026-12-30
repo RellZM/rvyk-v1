@@ -146,17 +146,17 @@ export default function AboutPage() {
           frontImage="/about/card-front.jpg"
           backImage="/about/card-back-v2.png"
           cardColor="#ffffff"
-          anchor={0.84}
-          anchorSpanRem={74}
-          size={0.3}
-          mobileSize={0.28}
-          strapLength={0.36}
-          mobileStrapLength={0.08}
+          anchor={0.89}
+          anchorSpanRem={84}
+          size={0.24}
+          mobileSize={0.24}
+          strapLength={0.22}
+          mobileStrapLength={0.04}
           passThrough
         />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-3xl pt-[clamp(290px,45dvh,380px)] lg:grid lg:max-w-none lg:grid-cols-[11rem_minmax(0,42rem)] lg:justify-center lg:gap-x-10 xl:grid-cols-[11rem_minmax(0,42rem)_11rem] xl:pt-0">
+      <div className="relative z-10 mx-auto max-w-3xl pt-[clamp(350px,54dvh,430px)] lg:grid lg:max-w-none lg:grid-cols-[11rem_minmax(0,42rem)] lg:justify-center lg:gap-x-10 xl:grid-cols-[11rem_minmax(0,42rem)_11rem] xl:pt-0">
         <AboutMascot />
 
         <div className="min-w-0">
