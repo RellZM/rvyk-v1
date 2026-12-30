@@ -1040,18 +1040,11 @@ function RoadsideBillboardFrame({ children }: { children: ReactNode }) {
 
       {/* Main crisp pixel signboard housing (zero rounded corners, bold 4px frame) */}
       <div className="relative overflow-hidden rounded-none border-4 border-[#4a4270] bg-[#0b0a15] shadow-[6px_6px_0_rgba(4,3,10,0.72)] in-data-[theme=light]:border-[#5c5247] in-data-[theme=light]:bg-[#fbf6ec] in-data-[theme=light]:shadow-[6px_6px_0_rgba(26,18,8,0.2)]">
-        {/* Flush top violet pixel LED trim */}
-        <div aria-hidden="true" className="h-1 w-full bg-[#6A00FF]" />
-
         {/* 4 corner pixel rivets */}
-        <span aria-hidden="true" className="pointer-events-none absolute left-1.5 top-2.5 h-1.5 w-1.5 bg-[#6a6099] in-data-[theme=light]:bg-[#8c8070]" />
-        <span aria-hidden="true" className="pointer-events-none absolute right-1.5 top-2.5 h-1.5 w-1.5 bg-[#6a6099] in-data-[theme=light]:bg-[#8c8070]" />
+        <span aria-hidden="true" className="pointer-events-none absolute left-1.5 top-1.5 h-1.5 w-1.5 bg-[#6a6099] in-data-[theme=light]:bg-[#8c8070]" />
+        <span aria-hidden="true" className="pointer-events-none absolute right-1.5 top-1.5 h-1.5 w-1.5 bg-[#6a6099] in-data-[theme=light]:bg-[#8c8070]" />
         <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 left-1.5 h-1.5 w-1.5 bg-[#6a6099] in-data-[theme=light]:bg-[#8c8070]" />
         <span aria-hidden="true" className="pointer-events-none absolute bottom-1.5 right-1.5 h-1.5 w-1.5 bg-[#6a6099] in-data-[theme=light]:bg-[#8c8070]" />
-
-        {/* Side pixel frame accent ticks */}
-        <span aria-hidden="true" className="pointer-events-none absolute left-0 top-1/2 h-4 w-1 -translate-y-1/2 bg-[#6A00FF]/70" />
-        <span aria-hidden="true" className="pointer-events-none absolute right-0 top-1/2 h-4 w-1 -translate-y-1/2 bg-[#6A00FF]/70" />
 
         {/* Display screen body */}
         {children}
@@ -1682,13 +1675,13 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
           <TiledStrip
             w={CLOUDS.w}
             h={CLOUDS.h}
-            className="hero-clouds top-[13svh] opacity-65 in-data-[theme=light]:opacity-100 lg:top-[16svh]"
+            className="hero-clouds top-[8svh] opacity-65 in-data-[theme=light]:opacity-100 lg:top-[10svh]"
           >
             <PixelCloudsTile />
           </TiledStrip>
           <svg
             ref={orbRef}
-            className="absolute right-[7%] top-[5.5svh] w-[calc(10*var(--px))] will-change-transform lg:left-auto lg:right-[8vw] lg:top-[4svh] lg:w-[calc(12*var(--px))]"
+            className="absolute right-[7%] top-[2.5svh] w-[calc(10*var(--px))] will-change-transform lg:left-auto lg:right-[8vw] lg:top-[3.5svh] lg:w-[calc(12*var(--px))]"
             viewBox="0 0 12 12"
             shapeRendering="crispEdges"
           >
@@ -1890,21 +1883,21 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
         {/* L3 (z-40): Beat 1 Hero Tagline (appears 0.055-0.16, exits smoothly 0.16-0.205) */}
         <div
           ref={l3Ref}
-          className="pointer-events-none absolute left-6 right-6 top-[5svh] z-40 will-change-transform lg:left-auto lg:right-[7.5vw] lg:top-[11vh] lg:max-w-[45vw]"
+          className="pointer-events-none absolute left-6 right-6 top-[23svh] z-40 will-change-transform lg:left-auto lg:right-[7.5vw] lg:top-[22svh] lg:max-w-[45vw]"
           style={{ opacity: 0, visibility: "hidden", transform: "translate3d(0, 24px, 0)" }}
         >
-          <h1 className="isolate text-[clamp(2.4rem,11vw,4.1rem)] font-extrabold leading-[0.95] tracking-[-0.03em] lg:text-[clamp(2.75rem,6.8vw,6rem)]">
-            <span className="block whitespace-nowrap text-[#6A00FF]">Make Your</span>
+          <h1 className="isolate text-[clamp(2.8rem,12.5vw,4.5rem)] font-extrabold leading-[0.95] tracking-[-0.03em] lg:text-[clamp(2.75rem,6.8vw,6rem)]">
+            <span className="block whitespace-nowrap text-[#6A00FF] in-data-[theme=light]:text-[#1a1208]">Make Your</span>
             <span className="relative mt-2 inline-block sm:mt-2.5">
               <span
-                className="absolute inset-0 -z-10 rounded-sm bg-[#631DC4]"
+                className="absolute inset-0 -z-10 rounded-sm bg-[#631DC4] in-data-[theme=light]:bg-[#1a1208]"
                 style={{ transform: "rotate(-3.5deg)" }}
                 aria-hidden="true"
               />
               <span className="relative px-2.5 py-0.5 text-white sm:px-3 sm:py-1">Dream</span>
             </span>
             <span className="text-foreground">,</span>
-            <span className="block pt-3 text-[clamp(1.45rem,5.8vw,2.2rem)] text-[#6A00FF] sm:pt-4 lg:text-[clamp(1.625rem,3.1vw,2.9rem)]">
+            <span className="block pt-3 text-[clamp(1.65rem,6.5vw,2.45rem)] text-[#6A00FF] in-data-[theme=light]:text-[#1a1208] sm:pt-4 lg:text-[clamp(1.625rem,3.1vw,2.9rem)]">
               Out Of{" "}
               <span className="relative inline-block">
                 Nothing.
