@@ -13,13 +13,13 @@ export default function Footer() {
 
   return (
     <footer className="w-full shrink-0 border-t border-foreground/10 bg-background/80 backdrop-blur-md">
-      <div className="flex h-12 w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 font-mono text-xs text-foreground/50 sm:px-6">
-        <span>
+      <div className="flex min-h-12 w-full items-center justify-between gap-x-3 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] font-mono text-xs text-foreground/50 sm:px-6">
+        <span className="shrink-0">
           © 2026 RVYK<span className="hidden sm:inline"> · Surabaya</span>
         </span>
         <ul
           ref={listRef}
-          className="relative flex items-center gap-1 sm:gap-2"
+          className="relative flex shrink-0 items-center gap-0.5 sm:gap-2"
           onMouseLeave={onLeave}
         >
           <div
@@ -34,7 +34,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noreferrer"
                 onMouseEnter={onEnter}
-                className="relative z-10 rounded px-2 py-1 text-foreground/60 transition-colors duration-100 ease-out hover:text-foreground"
+                className="relative z-10 rounded px-1.5 py-1 text-foreground/60 transition-colors duration-100 ease-out hover:text-foreground sm:px-2"
               >
                 {s.label}
               </a>

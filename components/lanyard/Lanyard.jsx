@@ -710,10 +710,12 @@ const Lanyard = ({
   finish = 'glossy',
   cornerRadius = 0.3,
   size = 0.6,
+  mobileSize = /** @type {number | undefined} */ (undefined),
   anchor = /** @type {string | number} */ ('center'),
   mobileAnchor = /** @type {string | number} */ ('center'),
   anchorSpanRem = /** @type {number | undefined} */ (undefined),
   strapLength = 0.5,
+  mobileStrapLength = /** @type {number | undefined} */ (undefined),
   strapImage = undefined,
   strapColor = '#111111',
   strapWidth = 0.65,
@@ -743,10 +745,12 @@ const Lanyard = ({
     finish,
     cornerRadius,
     size,
+    mobileSize,
     anchor,
     mobileAnchor,
     anchorSpanRem,
     strapLength,
+    mobileStrapLength,
     strapImage,
     strapColor,
     strapWidth,
@@ -889,6 +893,16 @@ const Lanyard = ({
     let press = null;
     let imageToken = 0;
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const hoverDevice = window.matchMedia('(hover: hover)');
+    const syncPointerEvents = () => {
+      if (!settingsRef.current.passThrough) {
+        canvas.style.pointerEvents = 'auto';
+        return;
+      }
+      if (!sim.grab && (!hoverDevice.matches || !hovering)) {
+        canvas.style.pointerEvents = 'none';
+      }
+    };
 
     const paintFaces = () => {
       const s = settingsRef.current;
@@ -921,8 +935,12 @@ const Lanyard = ({
 
     const frameView = () => {
       const s = settingsRef.current;
+      // Containers narrower than xl (1280px) use mobile framing overrides.
+      const isMobile = view.width < 1280;
+      const activeSize = isMobile && typeof s.mobileSize === 'number' ? s.mobileSize : s.size;
+      const activeStrapLength = isMobile && typeof s.mobileStrapLength === 'number' ? s.mobileStrapLength : s.strapLength;
       const aspect = view.width / view.height;
-      let viewHeight = layout.height / clamp(s.size, 0.15, 0.9);
+      let viewHeight = layout.height / clamp(activeSize, 0.15, 0.9);
       const minimumWidth = layout.width / 0.72;
       if (viewHeight * aspect < minimumWidth) viewHeight = minimumWidth / aspect;
       const viewWidth = viewHeight * aspect;
@@ -934,8 +952,7 @@ const Lanyard = ({
       foilUniforms.foilKey.value.set(-2.5, 4, 6).normalize().transformDirection(camera.matrixWorldInverse);
       foilUniforms.foilFill.value.set(3, -1, 4).normalize().transformDirection(camera.matrixWorldInverse);
       foilUniforms.foilTop.value.set(0.5, 4.5, 8).normalize().transformDirection(camera.matrixWorldInverse);
-      // Containers narrower than xl (1280 viewport minus scrollbar) (phones, tablets) use mobileAnchor so the card can sit centered.
-      const anchorValue = view.width < 1200 ? s.mobileAnchor : s.anchor;
+      const anchorValue = isMobile ? s.mobileAnchor : s.anchor;
       // anchorSpanRem: on wide screens measure the anchor across a centred span, so the card stays near the content while the canvas stays full width.
       const span = s.anchorSpanRem
         ? Math.max(1200, s.anchorSpanRem * parseFloat(getComputedStyle(document.documentElement).fontSize))
@@ -943,7 +960,7 @@ const Lanyard = ({
       const anchorX =
         ((ANCHORS[anchorValue] ?? (typeof anchorValue === 'number' ? anchorValue : 0.5)) - 0.5) * viewWidth * Math.min(1, span / view.width);
       const anchorY = viewHeight / 2 + 0.2;
-      const cardTop = viewHeight / 2 - viewHeight * mix(0.12, 0.42, clamp(s.strapLength, 0, 1));
+      const cardTop = viewHeight / 2 - viewHeight * mix(0.12, 0.42, clamp(activeStrapLength, 0, 1));
       const hangTop = cardTop + (layout.hangY - layout.height / 2);
       sim.anchor.set(anchorX, anchorY, 0);
       configureSimulation(sim, layout, anchorY - hangTop);
@@ -969,7 +986,7 @@ const Lanyard = ({
         ring.position.set(0, layout.ringY, 0);
         applied.framingKey = '';
       }
-      const framingKey = `${layoutKey}|${s.size}|${s.anchor}|${s.mobileAnchor}|${s.anchorSpanRem}|${s.strapLength}|${view.width}|${view.height}`;
+      const framingKey = `${layoutKey}|${s.size}|${s.mobileSize}|${s.anchor}|${s.mobileAnchor}|${s.anchorSpanRem}|${s.strapLength}|${s.mobileStrapLength}|${view.width}|${view.height}`;
       if (framingKey !== applied.framingKey) {
         frameView();
         if (!placed) {
@@ -1025,6 +1042,7 @@ const Lanyard = ({
         clampMesh.geometry = buildClampGeometry(strapScale);
       }
       canvas.style.touchAction = s.interactive ? 'pan-y' : 'auto';
+      syncPointerEvents();
 
       applied = { layoutKey, framingKey, imageKey, faceKey, strapColor: s.strapColor, strapScale };
       start();
@@ -1154,6 +1172,7 @@ const Lanyard = ({
       const body = sim.body;
       if (!Number.isFinite(body.position.x + body.position.y + body.position.z + body.quaternion.w)) {
         sim.grab = null;
+        detachWindowDrag();
         placeHanging(sim, layout, false);
       }
       render();
@@ -1173,11 +1192,18 @@ const Lanyard = ({
 
     const toPointer = event => {
       const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
       pointer.set(
         ((event.clientX - rect.left) / rect.width) * 2 - 1,
         -((event.clientY - rect.top) / rect.height) * 2 + 1
       );
       raycaster.setFromCamera(pointer, camera);
+      return (
+        event.clientX >= rect.left &&
+        event.clientX <= rect.right &&
+        event.clientY >= rect.top &&
+        event.clientY <= rect.bottom
+      );
     };
 
     const pickCard = () => {
@@ -1202,12 +1228,46 @@ const Lanyard = ({
       body.angular.addScaledVector(up, FLIP_SPIN * direction);
     };
 
-    const onPointerDown = event => {
-      if (!settingsRef.current.interactive || event.button > 0) return;
+    const onWindowPointerMove = event => {
+      if (!settingsRef.current.interactive || !sim.grab || event.pointerId !== sim.grab.pointerId) return;
       toPointer(event);
-      const hit = pickCard();
-      if (!hit) return;
+      if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) press = null;
+      raycaster.ray.at(sim.grab.reach, sim.grab.target);
+      start();
+    };
+
+    const detachWindowDrag = () => {
+      window.removeEventListener('pointermove', onWindowPointerMove);
+      window.removeEventListener('pointerup', onWindowPointerUp);
+      window.removeEventListener('pointercancel', onWindowPointerUp);
+    };
+
+    const endGrab = (event, releaseCanvas) => {
+      sim.grab = null;
+      if (press && event.type === 'pointerup' && performance.now() - press.time < 450) flip(press.point);
+      press = null;
+      if (releaseCanvas && canvas.hasPointerCapture?.(event.pointerId)) {
+        canvas.releasePointerCapture(event.pointerId);
+      }
+      hovering = hoverDevice.matches && event.pointerType !== 'touch' && toPointer(event) && !!pickCard();
+      setCursor(hovering ? 'grab' : '');
+      syncPointerEvents();
+      start();
+    };
+
+    function onWindowPointerUp(event) {
+      if (!sim.grab) {
+        detachWindowDrag();
+        return;
+      }
+      if (event.pointerId !== sim.grab.pointerId) return;
+      detachWindowDrag();
+      endGrab(event, false);
+    }
+
+    const startGrab = (event, hit, captureCanvas) => {
       sim.grab = {
+        pointerId: event.pointerId,
         local: hit.point.clone().sub(sim.body.position).applyQuaternion(sim.body.quaternion.clone().invert()),
         rotation: sim.body.quaternion.clone(),
         reach: hit.distance,
@@ -1215,16 +1275,31 @@ const Lanyard = ({
         target: hit.point.clone()
       };
       press = { x: event.clientX, y: event.clientY, time: performance.now(), point: hit.point.clone() };
-      canvas.setPointerCapture?.(event.pointerId);
-      setCursor('grabbing');
+      if (captureCanvas) {
+        canvas.setPointerCapture?.(event.pointerId);
+        setCursor('grabbing');
+      } else {
+        window.addEventListener('pointermove', onWindowPointerMove);
+        window.addEventListener('pointerup', onWindowPointerUp);
+        window.addEventListener('pointercancel', onWindowPointerUp);
+      }
       event.preventDefault();
       start();
+    };
+
+    const onPointerDown = event => {
+      if (!settingsRef.current.interactive || sim.grab || event.button > 0) return;
+      if (!toPointer(event)) return;
+      const hit = pickCard();
+      if (!hit) return;
+      startGrab(event, hit, true);
     };
 
     const onPointerMove = event => {
       if (!settingsRef.current.interactive) return;
       toPointer(event);
       if (sim.grab) {
+        if (event.pointerId !== sim.grab.pointerId) return;
         if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) press = null;
         raycaster.ray.at(sim.grab.reach, sim.grab.target);
         start();
@@ -1237,18 +1312,14 @@ const Lanyard = ({
 
     const onPointerUp = event => {
       if (!sim.grab) return;
-      sim.grab = null;
-      if (press && event.type === 'pointerup' && performance.now() - press.time < 450) flip(press.point);
-      press = null;
-      canvas.releasePointerCapture?.(event.pointerId);
-      setCursor(hovering && event.pointerType !== 'touch' ? 'grab' : '');
-      start();
+      if (event.pointerId !== undefined && sim.grab.pointerId !== event.pointerId) return;
+      endGrab(event, true);
     };
 
     const onTouchStart = event => {
       if (!settingsRef.current.interactive || event.touches.length !== 1) return;
-      toPointer(event.touches[0]);
-      if (pickCard()) event.preventDefault();
+      if (!toPointer(event.touches[0])) return;
+      if ((sim.grab || pickCard()) && event.cancelable) event.preventDefault();
     };
 
     canvas.addEventListener('pointerdown', onPointerDown);
@@ -1258,18 +1329,52 @@ const Lanyard = ({
     canvas.addEventListener('lostpointercapture', onPointerUp);
     canvas.addEventListener('touchstart', onTouchStart, { passive: false });
 
-    // passThrough: the canvas may cover content, so it only takes pointer events while the cursor is over the card.
-    const hoverDevice = window.matchMedia('(hover: hover)');
+    // passThrough: on hover devices the canvas only takes pointer events while over the card;
+    // on touch devices it stays pointer-events: none while document/window hit-tests and tracks drags on the card.
     const onDocumentMove = event => {
-      if (!settingsRef.current.passThrough || !hoverDevice.matches) {
+      const s = settingsRef.current;
+      if (!s.passThrough) {
         canvas.style.pointerEvents = 'auto';
         return;
       }
+      if (!hoverDevice.matches) {
+        if (!sim.grab && canvas.style.pointerEvents !== 'none') canvas.style.pointerEvents = 'none';
+        return;
+      }
       if (sim.grab || !visible) return;
-      toPointer(event);
-      canvas.style.pointerEvents = pickCard() ? 'auto' : 'none';
+      if (!toPointer(event)) {
+        hovering = false;
+        canvas.style.pointerEvents = 'none';
+        return;
+      }
+      const hit = !!pickCard();
+      hovering = hit;
+      canvas.style.pointerEvents = hit ? 'auto' : 'none';
     };
+
+    const onDocumentTouchStart = event => {
+      const s = settingsRef.current;
+      if (!s.interactive || !s.passThrough || !visible) return;
+      if (event.target === canvas || event.touches.length !== 1) return;
+      if (!toPointer(event.touches[0])) return;
+      if ((sim.grab || pickCard()) && event.cancelable) event.preventDefault();
+    };
+
+    const onDocumentPointerDown = event => {
+      const s = settingsRef.current;
+      if (!s.interactive || !s.passThrough || !visible) return;
+      if (event.target === canvas || sim.grab || event.button > 0) return;
+      if (hoverDevice.matches && event.pointerType !== 'touch') return;
+      if (!toPointer(event)) return;
+      const hit = pickCard();
+      if (!hit) return;
+      startGrab(event, hit, false);
+    };
+
     document.addEventListener('pointermove', onDocumentMove);
+    document.addEventListener('touchstart', onDocumentTouchStart, { passive: false });
+    document.addEventListener('pointerdown', onDocumentPointerDown);
+    hoverDevice.addEventListener?.('change', syncPointerEvents);
 
     const resize = () => {
       view.width = Math.max(1, container.clientWidth);
@@ -1301,8 +1406,12 @@ const Lanyard = ({
       applyRef.current = null;
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
+      detachWindowDrag();
       document.removeEventListener('visibilitychange', onVisibility);
       document.removeEventListener('pointermove', onDocumentMove);
+      document.removeEventListener('touchstart', onDocumentTouchStart);
+      document.removeEventListener('pointerdown', onDocumentPointerDown);
+      hoverDevice.removeEventListener?.('change', syncPointerEvents);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);

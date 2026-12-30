@@ -3,36 +3,94 @@
 :root {
   --background: #06060c;
   --foreground: #f4f4f8;
-  --grid-line: #ffffff;
   --grid-line-soft: rgba(255, 255, 255, 0.06);
   /* hero scene */
   --sky-glow: #26124d;
   --sky-orb: #e9e2ff;
   --city-far: #1a1336;
   --city-near: #2a2150;
-  --city-window: #ffc861;
-  --city-window-off: #3a3066;
   --road: #24212f;
   --road-curb: #3b3650;
   --road-line: #8d86a8;
   --bike-line: #675ca3;
+  /* hero clouds & surabaya street */
+  --cloud-main: #1b1338;
+  --cloud-highlight: #2e205c;
+  --cloud-shade: #110b26;
+  --shop-wall-light: #2e2554;
+  --shop-wall-mid: #241c45;
+  --shop-wall-shade: #1b1436;
+  --shop-roof: #16102e;
+  --shop-frame: #120d26;
+  --shop-trim: #574b87;
+  --shop-glass: #ffd885;
+  --shop-glass-dim: #c99847;
+  --shop-glass-glint: #fff4d4;
+  --shop-foliage: #22543d;
+  --mini-stripe-1: #6a00ff;
+  --mini-stripe-2: #f5a623;
+  --mini-stripe-3: #67c3e6;
+  --mini-cooler: #78dcff;
+  --warkop-canopy: #4e306e;
+  --warkop-canopy-shade: #331e4d;
+  --warkop-sign-bg: #ffcf6e;
+  --warkop-interior: #e89c3a;
+  --warkop-interior-shade: #9e5f24;
+  --warkop-wood: #4a2c2a;
+  --warkop-bulb: #fff6cf;
+  --warteg-roof: #382b59;
+  --warteg-sign-bg: #1c6b63;
+  --warteg-neon: #e6fcff;
+  --warteg-neon-glow: #7ad8e6;
+  --warteg-tile: #434e75;
+  --warteg-tile-grout: #2c3452;
+  --warteg-door-leaf: #2c6e66;
 }
 
 :root[data-theme="light"] {
   --background: #f4ede0;
   --foreground: #1a1208;
-  --grid-line: #000000;
   --grid-line-soft: rgba(26, 18, 8, 0.08);
   --sky-glow: #f6c99a;
   --sky-orb: #ff8a3d;
   --city-far: #e3d2b8;
   --city-near: #c9b393;
-  --city-window: #f4ede0;
-  --city-window-off: #b39d7c;
   --road: #4a4554;
   --road-curb: #8a8072;
   --road-line: #f4ede0;
   --bike-line: #0b0a12;
+  /* hero clouds & surabaya street */
+  --cloud-main: #fff8ed;
+  --cloud-highlight: #ffffff;
+  --cloud-shade: #ebd8be;
+  --shop-wall-light: #e8dcc8;
+  --shop-wall-mid: #d6c4a9;
+  --shop-wall-shade: #bfa98c;
+  --shop-roof: #8c7662;
+  --shop-frame: #5c4d42;
+  --shop-trim: #f5eee2;
+  --shop-glass: #8ec5d9;
+  --shop-glass-dim: #6fa8bf;
+  --shop-glass-glint: #daf2fa;
+  --shop-foliage: #4d8f52;
+  --mini-stripe-1: #6a00ff;
+  --mini-stripe-2: #e08a1e;
+  --mini-stripe-3: #2b7da3;
+  --mini-cooler: #9bd6eb;
+  --warkop-canopy: #b85a3a;
+  --warkop-canopy-shade: #8f4128;
+  --warkop-sign-bg: #f0b849;
+  --warkop-interior: #e5c896;
+  --warkop-interior-shade: #bfa071;
+  --warkop-wood: #7a4b31;
+  --warkop-bulb: #fff9e3;
+  --warteg-roof: #9e543a;
+  --warteg-sign-bg: #2a7d72;
+  --warteg-neon: #fffdf7;
+  --warteg-neon-glow: #e3d5be;
+  --warteg-tile: #e6efe9;
+  --warteg-tile-grout: #bccbc2;
+  --warteg-door-leaf: #3c8a7e;
 }
 
 @theme inline {
@@ -61,13 +119,6 @@ body {
 ::selection {
   background: #6A00FF;
   color: #ffffff;
-}
-
-.bg-circuit {
-  background-image:
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(0deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 48px 48px;
 }
 
 /* Intro overlay: hidden when already played or reduced motion is preferred; fades out on its own if JS never runs. */

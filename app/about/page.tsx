@@ -140,21 +140,23 @@ function TechBadge({ tech }: { tech: TechItem }) {
 export default function AboutPage() {
   return (
     <section className="relative flex-1 bg-background px-6 py-6 sm:py-16 sm:px-10">
-      {/* Mobile/tablet: in flow above the text. xl+: fills the section so the card swings freely (no box edge); only the card itself takes the mouse. */}
-      <div className="relative z-10 -mx-6 h-[380px] sm:-mx-10 xl:pointer-events-none xl:absolute xl:inset-0 xl:mx-0 xl:h-auto">
+      {/* Mobile/tablet: bounded top overlay tall enough for deep pulls without exceeding mobile WebGL limits. xl+: fills the section; only the card itself takes pointer events. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[min(125dvh,1120px)] xl:inset-0 xl:h-auto">
         <Lanyard
           frontImage="/about/card-front.jpg"
           backImage="/about/card-back-v2.png"
           cardColor="#ffffff"
-          anchor={0.9}
-          anchorSpanRem={84}
-          size={0.34}
-          strapLength={0.4}
+          anchor={0.94}
+          anchorSpanRem={96}
+          size={0.3}
+          mobileSize={0.42}
+          strapLength={0.36}
+          mobileStrapLength={0.08}
           passThrough
         />
       </div>
 
-      <div className="mx-auto max-w-3xl lg:grid lg:max-w-none lg:grid-cols-[11rem_minmax(0,42rem)] lg:justify-center lg:gap-x-10 xl:grid-cols-[11rem_minmax(0,42rem)_11rem]">
+      <div className="relative z-10 mx-auto max-w-3xl pt-[clamp(320px,54dvh,420px)] lg:grid lg:max-w-none lg:grid-cols-[11rem_minmax(0,42rem)] lg:justify-center lg:gap-x-10 xl:grid-cols-[11rem_minmax(0,42rem)_11rem] xl:pt-0">
         <AboutMascot />
 
         <div className="min-w-0">
@@ -166,7 +168,7 @@ export default function AboutPage() {
             </h1>
 
             <p className="mt-4 text-lg italic text-foreground/60">
-              — stargazing toward the end of voyages
+              - stargazing toward the end of voyages
             </p>
 
             <div className="mt-8 max-w-xl space-y-5 text-[0.9375rem] sm:text-justify leading-8 text-foreground/85">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import PixelFx from "@/components/fx/PixelFx";
@@ -18,30 +18,26 @@ import {
 } from "@/components/hero/roadtrip";
 import type { FlexCarouselItem } from "@/components/work/FlexCarousel";
 import { DEFAULT_WORK_ITEMS } from "@/components/work/workItems";
-import { drive, isReducedMotion, scrollToTarget } from "@/lib/scroll/engine";
+import { drive, isReducedMotion, refreshScroll, scrollToTarget } from "@/lib/scroll/engine";
 import { clamp, range } from "@/lib/scroll/math";
 import type { ProjectedPoint } from "@/lib/sprite-stack";
 
 const BIKE_PATHS = toPaths(BIKE, BIKE_COLORS);
 const STATIC_WHEEL_PATHS = toPaths(wheelRows(9, 0), WHEEL_COLORS);
 
-// Skyline [x, width, height], bottom-aligned in each tile (city pixel units).
+// Skyline & Surabaya street tiles (city pixel units).
+const CLOUDS = { w: 280, h: 28 };
 const FAR = {
   w: 160,
-  h: 44,
+  h: 64,
   blocks: [
-    [0, 14, 18], [14, 10, 26], [26, 16, 14], [44, 8, 30], [54, 18, 20],
-    [74, 12, 24], [88, 9, 15], [116, 14, 22], [132, 10, 28], [144, 16, 17],
+    [0, 14, 38], [14, 10, 46], [26, 16, 36], [44, 8, 50], [54, 18, 40],
+    [74, 12, 44], [88, 9, 36], [116, 14, 42], [132, 10, 48], [144, 16, 39],
   ],
 };
-const NEAR = {
-  w: 128,
-  h: 34,
-  blocks: [
-    [0, 18, 22], [20, 12, 30], [34, 20, 16], [62, 14, 26], [80, 20, 20],
-    [102, 10, 28], [114, 14, 18],
-  ],
-};
+const SURABAYA_STREET = { w: 256, h: 46 };
+const WARKOP_RIBS = Array.from({ length: 17 }, (_, i) => 104 + i * 4);
+const WARTEG_GROUT_X = [195, 200, 205, 210, 215, 220, 225];
 const DASH_W = 32;
 
 // 1x art-pixel stage for Aerox (bounds 72x25x53); extra headroom accommodates upright & +90° front-facing view.
@@ -112,6 +108,8 @@ function TiledStrip({
   panRef: React.RefObject<HTMLDivElement | null>;
   children: ReactNode;
 }) {
+  const rawId = useId();
+  const tileId = `hero-tile-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const copies = Math.ceil(4000 / (w * 3)) + 2;
   return (
     <div
@@ -127,25 +125,270 @@ function TiledStrip({
         viewBox={`0 0 ${w * copies} ${h}`}
         shapeRendering="crispEdges"
       >
+        <defs>
+          <g id={tileId}>{children}</g>
+        </defs>
         {Array.from({ length: copies }, (_, i) => (
-          <g key={i} transform={`translate(${i * w} 0)`}>
-            {children}
-          </g>
+          <use key={i} href={`#${tileId}`} x={i * w} />
         ))}
       </svg>
     </div>
   );
 }
 
-function Skyline({ tile, fill, windows }: { tile: typeof FAR; fill: string; windows?: boolean }) {
+function Skyline({ tile, fill }: { tile: typeof FAR; fill: string }) {
   return tile.blocks.map(([x, w, h]) => (
-    <g key={x}>
-      <rect x={x} y={tile.h - h} width={w} height={h} style={{ fill }} />
-      {windows && (
-        <rect x={x + 2} y={tile.h - h + 2} width={w - 4} height={h - 4} fill="url(#hero-windows)" />
-      )}
-    </g>
+    <rect key={x} x={x} y={tile.h - h} width={w} height={h} fill={fill} />
   ));
+}
+
+/** 4 soft stepped pixel cloud silhouettes (100% CSS custom properties for safe SVG <use>). */
+function PixelCloudsTile() {
+  return (
+    <>
+      {/* Cloud A (x: 10..56) */}
+      <rect x={26} y={4} width={10} height={4} fill="var(--cloud-main)" />
+      <rect x={20} y={6} width={20} height={6} fill="var(--cloud-main)" />
+      <rect x={42} y={9} width={10} height={6} fill="var(--cloud-main)" />
+      <rect x={14} y={10} width={36} height={6} fill="var(--cloud-main)" />
+      <rect x={10} y={14} width={46} height={6} fill="var(--cloud-main)" />
+      <rect x={26} y={4} width={10} height={1} fill="var(--cloud-highlight)" />
+      <rect x={20} y={6} width={7} height={1} fill="var(--cloud-highlight)" />
+      <rect x={14} y={10} width={6} height={1} fill="var(--cloud-highlight)" />
+      <rect x={42} y={9} width={8} height={1} fill="var(--cloud-highlight)" />
+      <rect x={12} y={17} width={42} height={1} fill="var(--cloud-shade)" />
+      <rect x={10} y={18} width={46} height={2} fill="var(--cloud-shade)" />
+
+      {/* Cloud B (x: 92..118) */}
+      <rect x={100} y={12} width={10} height={4} fill="var(--cloud-main)" />
+      <rect x={96} y={15} width={18} height={5} fill="var(--cloud-main)" />
+      <rect x={92} y={18} width={26} height={4} fill="var(--cloud-main)" />
+      <rect x={100} y={12} width={9} height={1} fill="var(--cloud-highlight)" />
+      <rect x={96} y={15} width={4} height={1} fill="var(--cloud-highlight)" />
+      <rect x={92} y={20} width={26} height={2} fill="var(--cloud-shade)" />
+
+      {/* Cloud C (x: 148..206) */}
+      <rect x={170} y={5} width={10} height={3} fill="var(--cloud-main)" />
+      <rect x={164} y={7} width={22} height={5} fill="var(--cloud-main)" />
+      <rect x={188} y={9} width={12} height={6} fill="var(--cloud-main)" />
+      <rect x={156} y={11} width={42} height={6} fill="var(--cloud-main)" />
+      <rect x={148} y={15} width={58} height={6} fill="var(--cloud-main)" />
+      <rect x={170} y={5} width={10} height={1} fill="var(--cloud-highlight)" />
+      <rect x={164} y={7} width={6} height={1} fill="var(--cloud-highlight)" />
+      <rect x={156} y={11} width={8} height={1} fill="var(--cloud-highlight)" />
+      <rect x={188} y={9} width={10} height={1} fill="var(--cloud-highlight)" />
+      <rect x={152} y={18} width={50} height={1} fill="var(--cloud-shade)" />
+      <rect x={148} y={19} width={58} height={2} fill="var(--cloud-shade)" />
+
+      {/* Cloud D (x: 234..266) */}
+      <rect x={243} y={11} width={12} height={4} fill="var(--cloud-main)" />
+      <rect x={238} y={14} width={24} height={5} fill="var(--cloud-main)" />
+      <rect x={234} y={17} width={32} height={4} fill="var(--cloud-main)" />
+      <rect x={243} y={11} width={11} height={1} fill="var(--cloud-highlight)" />
+      <rect x={238} y={14} width={5} height={1} fill="var(--cloud-highlight)" />
+      <rect x={234} y={19} width={32} height={2} fill="var(--cloud-shade)" />
+    </>
+  );
+}
+
+/** Seamless Surabaya street tile (256x46): Minimarket, Warkop, Warteg & alleys (100% CSS vars). */
+function SurabayaStreetTile() {
+  return (
+    <>
+      {/* Left alley (x: 0..10) seamless with right alley (x: 244..256) */}
+      <rect x={0} y={38} width={10} height={8} fill="var(--shop-wall-shade)" />
+      <rect x={0} y={37} width={10} height={1} fill="var(--shop-trim)" />
+      <rect x={2} y={38} width={1} height={8} fill="var(--shop-frame)" />
+      <rect x={4} y={34} width={5} height={4} fill="var(--shop-foliage)" />
+      <rect x={5} y={33} width={3} height={2} fill="var(--shop-foliage)" />
+
+      {/* 1. Minimarket (x: 10..84) */}
+      {/* Rooftop AC outdoor unit */}
+      <rect x={68} y={7} width={8} height={5} fill="var(--shop-frame)" />
+      <rect x={69} y={8} width={6} height={3} fill="var(--shop-wall-light)" />
+      <rect x={70} y={8} width={3} height={3} fill="var(--shop-wall-shade)" />
+      <rect x={76} y={10} width={1} height={2} fill="var(--shop-frame)" />
+      {/* Roof slab & wide fascia canopy */}
+      <rect x={12} y={12} width={70} height={2} fill="var(--shop-roof)" />
+      <rect x={10} y={14} width={74} height={8} fill="var(--shop-frame)" />
+      <rect x={11} y={15} width={72} height={4} fill="var(--shop-trim)" />
+      {/* Abstract geometric signboard blocks (no brand text) */}
+      <rect x={25} y={16} width={9} height={2} fill="var(--mini-stripe-1)" />
+      <rect x={36} y={16} width={8} height={2} fill="var(--shop-frame)" />
+      <rect x={46} y={16} width={10} height={2} fill="var(--shop-frame)" />
+      <rect x={58} y={16} width={7} height={2} fill="var(--mini-stripe-2)" />
+      {/* 3 horizontal fascia stripes */}
+      <rect x={11} y={19} width={72} height={1} fill="var(--mini-stripe-1)" />
+      <rect x={11} y={20} width={72} height={1} fill="var(--mini-stripe-2)" />
+      <rect x={11} y={21} width={72} height={1} fill="var(--mini-stripe-3)" />
+      {/* Under-canopy shadow & facade wall */}
+      <rect x={12} y={22} width={70} height={1} fill="var(--shop-roof)" />
+      <rect x={12} y={23} width={70} height={23} fill="var(--shop-wall-light)" />
+      <rect x={12} y={23} width={3} height={23} fill="var(--shop-wall-mid)" />
+      <rect x={79} y={23} width={3} height={23} fill="var(--shop-wall-mid)" />
+      <rect x={12} y={44} width={70} height={2} fill="var(--shop-wall-shade)" />
+      {/* Left outdoor beverage cooler */}
+      <rect x={16} y={28} width={10} height={17} fill="var(--shop-frame)" />
+      <rect x={17} y={30} width={8} height={11} fill="var(--mini-cooler)" />
+      <rect x={18} y={31} width={2} height={4} fill="var(--shop-glass-glint)" />
+      <rect x={17} y={33} width={8} height={1} fill="var(--shop-frame)" />
+      <rect x={17} y={37} width={8} height={1} fill="var(--shop-frame)" />
+      <rect x={17} y={42} width={8} height={2} fill="var(--shop-wall-shade)" />
+      {/* Center double glass doors */}
+      <rect x={30} y={26} width={18} height={20} fill="var(--shop-frame)" />
+      <rect x={32} y={28} width={6} height={16} fill="var(--shop-glass)" />
+      <rect x={40} y={28} width={6} height={16} fill="var(--shop-glass)" />
+      <rect x={32} y={41} width={6} height={3} fill="var(--shop-glass-dim)" />
+      <rect x={40} y={41} width={6} height={3} fill="var(--shop-glass-dim)" />
+      <rect x={33} y={29} width={2} height={3} fill="var(--shop-glass-glint)" />
+      <rect x={41} y={29} width={2} height={3} fill="var(--shop-glass-glint)" />
+      <rect x={37} y={35} width={1} height={3} fill="var(--shop-frame)" />
+      <rect x={40} y={35} width={1} height={3} fill="var(--shop-frame)" />
+      {/* Right large showcase glass window */}
+      <rect x={52} y={26} width={25} height={15} fill="var(--shop-frame)" />
+      <rect x={53} y={27} width={23} height={13} fill="var(--shop-glass)" />
+      <rect x={64} y={27} width={1} height={13} fill="var(--shop-frame)" />
+      <rect x={54} y={34} width={9} height={1} fill="var(--shop-glass-dim)" />
+      <rect x={54} y={37} width={9} height={1} fill="var(--shop-glass-dim)" />
+      <rect x={66} y={34} width={9} height={1} fill="var(--shop-glass-dim)" />
+      <rect x={66} y={37} width={9} height={1} fill="var(--shop-glass-dim)" />
+      <rect x={55} y={28} width={3} height={2} fill="var(--shop-glass-glint)" />
+      <rect x={54} y={30} width={2} height={2} fill="var(--shop-glass-glint)" />
+      <rect x={67} y={28} width={3} height={2} fill="var(--shop-glass-glint)" />
+      <rect x={52} y={41} width={25} height={3} fill="var(--shop-wall-mid)" />
+
+      {/* 2. Alley transition 1 (x: 84..102): low fence, bush, small street lamp */}
+      <rect x={84} y={38} width={18} height={8} fill="var(--shop-wall-shade)" />
+      <rect x={84} y={37} width={18} height={1} fill="var(--shop-trim)" />
+      <rect x={90} y={38} width={1} height={8} fill="var(--shop-frame)" />
+      <rect x={86} y={34} width={8} height={4} fill="var(--shop-foliage)" />
+      <rect x={88} y={32} width={5} height={3} fill="var(--shop-foliage)" />
+      <rect x={96} y={20} width={2} height={26} fill="var(--shop-frame)" />
+      <rect x={93} y={20} width={5} height={1} fill="var(--shop-frame)" />
+      <rect x={93} y={21} width={2} height={2} fill="var(--warkop-bulb)" />
+
+      {/* 3. Warung Kopi / Warkop (x: 102..172) */}
+      <rect x={104} y={13} width={66} height={5} fill="var(--shop-roof)" />
+      {/* Long horizontal signboard */}
+      <rect x={105} y={11} width={64} height={5} fill="var(--shop-frame)" />
+      <rect x={106} y={12} width={62} height={3} fill="var(--warkop-sign-bg)" />
+      <rect x={114} y={13} width={14} height={1} fill="var(--warkop-wood)" />
+      <rect x={132} y={13} width={12} height={1} fill="var(--warkop-wood)" />
+      <rect x={148} y={13} width={11} height={1} fill="var(--warkop-wood)" />
+      {/* Sloped corrugated canopy */}
+      <rect x={102} y={17} width={70} height={5} fill="var(--warkop-canopy)" />
+      {WARKOP_RIBS.map((rx) => (
+        <rect key={rx} x={rx} y={17} width={2} height={6} fill="var(--warkop-canopy-shade)" />
+      ))}
+      <rect x={102} y={22} width={70} height={1} fill="var(--warkop-canopy-shade)" />
+      {/* Warm glowing open stall interior */}
+      <rect x={105} y={23} width={64} height={23} fill="var(--warkop-interior)" />
+      <rect x={105} y={23} width={64} height={2} fill="var(--warkop-interior-shade)" />
+      <rect x={105} y={23} width={3} height={23} fill="var(--warkop-interior-shade)" />
+      <rect x={166} y={23} width={3} height={23} fill="var(--warkop-interior-shade)" />
+      {/* Back wall shelf & jars */}
+      <rect x={110} y={29} width={24} height={1} fill="var(--warkop-wood)" />
+      <rect x={112} y={27} width={2} height={2} fill="var(--warkop-sign-bg)" />
+      <rect x={116} y={27} width={2} height={2} fill="var(--shop-glass-glint)" />
+      <rect x={121} y={27} width={3} height={2} fill="var(--warkop-sign-bg)" />
+      <rect x={127} y={27} width={2} height={2} fill="var(--shop-glass-glint)" />
+      {/* 2 hanging bulbs */}
+      <rect x={122} y={23} width={1} height={3} fill="var(--shop-frame)" />
+      <rect x={121} y={26} width={3} height={2} fill="var(--warkop-bulb)" />
+      <rect x={150} y={23} width={1} height={3} fill="var(--shop-frame)" />
+      <rect x={149} y={26} width={3} height={2} fill="var(--warkop-bulb)" />
+      {/* Thin canopy support posts */}
+      <rect x={104} y={23} width={2} height={23} fill="var(--shop-frame)" />
+      <rect x={135} y={23} width={1} height={23} fill="var(--shop-frame)" />
+      <rect x={169} y={23} width={2} height={23} fill="var(--shop-frame)" />
+      {/* Left counter & snack showcase */}
+      <rect x={107} y={37} width={27} height={9} fill="var(--warkop-wood)" />
+      <rect x={106} y={36} width={29} height={1} fill="var(--shop-trim)" />
+      <rect x={109} y={31} width={12} height={5} fill="var(--shop-frame)" />
+      <rect x={110} y={32} width={10} height={4} fill="var(--shop-glass)" />
+      <rect x={111} y={32} width={3} height={2} fill="var(--shop-glass-glint)" />
+      <rect x={125} y={33} width={3} height={3} fill="var(--shop-trim)" />
+      {/* Center wooden table, bench & coffee cups */}
+      <rect x={140} y={37} width={14} height={2} fill="var(--warkop-wood)" />
+      <rect x={142} y={39} width={1} height={7} fill="var(--shop-frame)" />
+      <rect x={151} y={39} width={1} height={7} fill="var(--shop-frame)" />
+      <rect x={143} y={35} width={2} height={2} fill="var(--warkop-bulb)" />
+      <rect x={149} y={35} width={2} height={2} fill="var(--warkop-bulb)" />
+      <rect x={138} y={41} width={18} height={2} fill="var(--warkop-wood)" />
+      <rect x={140} y={43} width={1} height={3} fill="var(--shop-frame)" />
+      <rect x={153} y={43} width={1} height={3} fill="var(--shop-frame)" />
+      {/* Small parked motorbike silhouette on right */}
+      <rect x={158} y={42} width={3} height={3} fill="var(--shop-frame)" />
+      <rect x={165} y={42} width={3} height={3} fill="var(--shop-frame)" />
+      <rect x={158} y={38} width={8} height={4} fill="var(--shop-wall-shade)" />
+      <rect x={164} y={35} width={3} height={3} fill="var(--shop-frame)" />
+      <rect x={167} y={37} width={1} height={1} fill="var(--warkop-bulb)" />
+
+      {/* 4. Alley transition 2 (x: 172..188): low fence & bush */}
+      <rect x={172} y={38} width={16} height={8} fill="var(--shop-wall-shade)" />
+      <rect x={172} y={37} width={16} height={1} fill="var(--shop-trim)" />
+      <rect x={180} y={38} width={1} height={8} fill="var(--shop-frame)" />
+      <rect x={174} y={34} width={11} height={4} fill="var(--shop-foliage)" />
+      <rect x={176} y={32} width={7} height={3} fill="var(--shop-foliage)" />
+
+      {/* 5. Warteg (x: 188..244) */}
+      {/* Small sloped roof */}
+      <rect x={192} y={12} width={48} height={2} fill="var(--warteg-roof)" />
+      <rect x={188} y={14} width={56} height={3} fill="var(--warteg-roof)" />
+      <rect x={188} y={17} width={56} height={1} fill="var(--shop-frame)" />
+      {/* Facade base wall */}
+      <rect x={190} y={18} width={52} height={28} fill="var(--shop-wall-mid)" />
+      {/* Compact horizontal signboard */}
+      <rect x={196} y={15} width={40} height={5} fill="var(--shop-frame)" />
+      <rect x={197} y={16} width={38} height={3} fill="var(--warteg-sign-bg)" />
+      <rect x={202} y={17} width={8} height={1} fill="var(--warteg-neon)" />
+      <rect x={213} y={17} width={8} height={1} fill="var(--warteg-neon)" />
+      <rect x={224} y={17} width={6} height={1} fill="var(--warteg-neon)" />
+      {/* Bright neon tube bar above showcases */}
+      <rect x={192} y={21} width={48} height={3} fill="var(--warteg-neon-glow)" />
+      <rect x={194} y={22} width={44} height={1} fill="var(--warteg-neon)" />
+      {/* 2 framed glass showcase windows with dish plates */}
+      <rect x={193} y={25} width={16} height={11} fill="var(--shop-frame)" />
+      <rect x={194} y={26} width={14} height={9} fill="var(--shop-glass)" />
+      <rect x={195} y={27} width={3} height={2} fill="var(--shop-glass-glint)" />
+      <rect x={194} y={30} width={14} height={1} fill="var(--shop-frame)" />
+      <rect x={196} y={29} width={4} height={1} fill="var(--warteg-neon)" />
+      <rect x={202} y={29} width={4} height={1} fill="var(--shop-glass-dim)" />
+      <rect x={196} y={33} width={4} height={1} fill="var(--shop-glass-dim)" />
+      <rect x={202} y={33} width={4} height={1} fill="var(--warteg-neon)" />
+
+      <rect x={211} y={25} width={16} height={11} fill="var(--shop-frame)" />
+      <rect x={212} y={26} width={14} height={9} fill="var(--shop-glass)" />
+      <rect x={213} y={27} width={3} height={2} fill="var(--shop-glass-glint)" />
+      <rect x={212} y={30} width={14} height={1} fill="var(--shop-frame)" />
+      <rect x={214} y={29} width={4} height={1} fill="var(--shop-glass-dim)" />
+      <rect x={220} y={29} width={4} height={1} fill="var(--warteg-neon)" />
+      <rect x={214} y={33} width={4} height={1} fill="var(--warteg-neon)" />
+      <rect x={220} y={33} width={4} height={1} fill="var(--shop-glass-dim)" />
+
+      {/* Lower ceramic tiled wall with horizontal & vertical grout */}
+      <rect x={190} y={36} width={39} height={10} fill="var(--warteg-tile)" />
+      <rect x={190} y={39} width={39} height={1} fill="var(--warteg-tile-grout)" />
+      <rect x={190} y={42} width={39} height={1} fill="var(--warteg-tile-grout)" />
+      <rect x={190} y={45} width={39} height={1} fill="var(--warteg-tile-grout)" />
+      {WARTEG_GROUT_X.map((gx) => (
+        <rect key={gx} x={gx} y={36} width={1} height={10} fill="var(--warteg-tile-grout)" />
+      ))}
+
+      {/* Open doorway on right */}
+      <rect x={230} y={25} width={11} height={21} fill="var(--shop-frame)" />
+      <rect x={232} y={26} width={5} height={20} fill="var(--warkop-interior-shade)" />
+      <rect x={237} y={26} width={3} height={20} fill="var(--warteg-door-leaf)" />
+      <rect x={238} y={36} width={1} height={1} fill="var(--warteg-neon)" />
+
+      {/* Right alley (x: 244..256) seamless with left alley (x: 0..10) */}
+      <rect x={244} y={38} width={12} height={8} fill="var(--shop-wall-shade)" />
+      <rect x={244} y={37} width={12} height={1} fill="var(--shop-trim)" />
+      <rect x={249} y={38} width={1} height={8} fill="var(--shop-frame)" />
+      <rect x={245} y={35} width={7} height={3} fill="var(--shop-foliage)" />
+      <rect x={247} y={33} width={4} height={2} fill="var(--shop-foliage)" />
+    </>
+  );
 }
 
 function FallbackScooter({ scale }: { scale: number }) {
@@ -432,11 +675,11 @@ function FrontYard({ riderFloor }: { riderFloor: string }) {
       </div>
 
       {/* Ornamental pixel yard tree planted beside the left wall of Rel's house */}
-      <PixelYardTree className="absolute bottom-[21.5svh] right-[calc(46vw-6px)] h-[14svh] max-h-[120px] w-auto lg:bottom-[23svh] lg:right-[calc(min(38vw,540px)-8px)] lg:h-[20svh] lg:max-h-[184px]" />
+      <PixelYardTree className="absolute bottom-[21.5svh] right-[calc(36vw-6px)] h-[14svh] max-h-[120px] w-auto sm:right-[calc(42vw-6px)] lg:bottom-[23svh] lg:right-[calc(min(38vw,540px)-8px)] lg:h-[20svh] lg:max-h-[184px]" />
 
       {/* Front-of-house low porch greenery & potted plants seated at riderFloor (in front of PixelHouse plinth) */}
       <div
-        className="pointer-events-none absolute right-0 z-20 flex w-[46vw] items-end justify-between px-1 lg:w-[min(38vw,540px)] lg:px-2"
+        className="pointer-events-none absolute right-0 z-20 flex w-[36vw] items-end justify-between px-1 sm:w-[42vw] lg:w-[min(38vw,540px)] lg:px-2"
         style={{ bottom: riderFloor }}
       >
         {/* Terracotta potted leafy plant flanking the left side of the front doorstep */}
@@ -882,7 +1125,7 @@ function RoadsideBillboardFrame({ children }: { children: ReactNode }) {
       </div>
 
       {/* Main crisp pixel signboard housing (zero rounded corners, bold 4px frame) */}
-      <div className="relative overflow-hidden rounded-none border-4 border-[#4a4270] bg-[#0b0a15]/96 shadow-[6px_6px_0_rgba(4,3,10,0.72)] in-data-[theme=light]:border-[#5c5247] in-data-[theme=light]:bg-[#fbf6ec]/97 in-data-[theme=light]:shadow-[6px_6px_0_rgba(26,18,8,0.2)]">
+      <div className="relative overflow-hidden rounded-none border-4 border-[#4a4270] bg-[#0b0a15] shadow-[6px_6px_0_rgba(4,3,10,0.72)] in-data-[theme=light]:border-[#5c5247] in-data-[theme=light]:bg-[#fbf6ec] in-data-[theme=light]:shadow-[6px_6px_0_rgba(26,18,8,0.2)]">
         {/* Flush top violet pixel LED trim */}
         <div aria-hidden="true" className="h-1 w-full bg-[#6A00FF]" />
 
@@ -996,6 +1239,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
   const emptySpriteRef = useRef<SpriteStackCanvasHandle>(null);
 
   const l0Ref = useRef<HTMLDivElement>(null);
+  const cloudsPanRef = useRef<HTMLDivElement>(null);
   const orbRef = useRef<SVGSVGElement>(null);
   const l1PanRef = useRef<HTMLDivElement>(null);
   const l2PanRef = useRef<HTMLDivElement>(null);
@@ -1122,6 +1366,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
     let pitchCurrent = -0.4;
     let squashCurrent = UPRIGHT_SQUASH;
     let poseInitialized = false;
+    let cloudTravel = 0;
     let farTravel = 0;
     let nearTravel = 0;
     let roadTravel = 0;
@@ -1207,10 +1452,12 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
             Math.min(2.2, Math.abs(velocity) * 0.025 + dp * 32) * (speedCurrent * speedCurrent);
           const move = speedCurrent * boost;
 
+          cloudTravel = (cloudTravel + dt * (3 + 6 * move)) % (CLOUDS.w * cityPx);
+
           if (move > 0) {
             ridePhase += dt * clamp(speedCurrent, 0, 1.35);
-            farTravel = (farTravel + dt * 16 * move) % (FAR.w * cityPx);
-            nearTravel = (nearTravel + dt * 52 * move) % (NEAR.w * cityPx);
+            farTravel = (farTravel + dt * 26 * move) % (FAR.w * cityPx);
+            nearTravel = (nearTravel + dt * 104 * move) % (SURABAYA_STREET.w * cityPx);
             roadTravel = (roadTravel + dt * 260 * move) % (DASH_W * cityPx);
             wheelSpin += dt * (SPOKES * 2.2) * move + dp * 36 * (speedCurrent * speedCurrent);
           }
@@ -1242,24 +1489,46 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
 
         const vw = window.innerWidth;
         const park = frame.park;
-        const houseW = vw >= 1024 ? Math.min(vw * 0.38, 540) : vw * 0.46;
+        const houseW =
+          vw >= 1024 ? Math.min(vw * 0.38, 540) : vw >= 640 ? vw * 0.42 : vw * 0.36;
         const houseLeft = vw - houseW;
-        // Drive smoothly forward onto the front yard concrete on desktop (+12vw..+15vw) and into a safe yard slot on mobile.
-        const parkDriveX =
-          vw >= 1024
-            ? Math.min(vw * 0.15, Math.max(vw * 0.12, houseLeft - (vw * 0.22 + 30 * curScale) - 110)) *
-              park.parkDriveT
-            : Math.max(-52, Math.min(vw * 0.04, houseLeft - (vw * 0.5 + 26 * curScale) - 24)) *
-              park.parkDriveT;
+
+        let parkDriveX: number;
+        let curParkScale = 1;
+        let mobileGapRiderHouse = 8;
+
+        if (vw >= 1024) {
+          const desktopMaxDrive = houseLeft - (vw * 0.22 + 36 * curScale) - (18 * curScale + 24);
+          const desktopTarget = Math.min(vw * 0.15, Math.max(vw * 0.1, desktopMaxDrive));
+          parkDriveX = desktopTarget * park.parkDriveT;
+        } else {
+          const leftMargin = 6;
+          const gapBikeRider = vw < 480 ? 6 : 12;
+          mobileGapRiderHouse = vw < 480 ? 8 : 16;
+          const availW = houseLeft - leftMargin - gapBikeRider - mobileGapRiderHouse;
+          const targetParkScale = clamp(availW / (90 * curScale), 0.68, 1);
+          curParkScale = 1 + (targetParkScale - 1) * park.parkDriveT;
+          const desiredCenterX = Math.max(
+            leftMargin + 36 * curScale * targetParkScale,
+            houseLeft - mobileGapRiderHouse - gapBikeRider - 54 * curScale * targetParkScale,
+          );
+          parkDriveX = (desiredCenterX - vw * 0.5) * park.parkDriveT;
+        }
 
         if (bikeDriftRef.current) {
-          bikeDriftRef.current.style.transform = `translate3d(${(driftCurrent + parkDriveX).toFixed(2)}px, 0, 0)`;
+          const scaleSuffix = curParkScale < 0.9995 ? ` scale(${curParkScale.toFixed(4)})` : "";
+          bikeDriftRef.current.style.transform = `translate3d(${(driftCurrent + parkDriveX).toFixed(2)}px, 0, 0)${scaleSuffix}`;
         }
 
         // 2. Sky & Surabaya city parallax layers
         if (l0Ref.current) {
           const l0Y = reduced ? 0 : -2.5 * p;
           l0Ref.current.style.transform = `translate3d(0, ${l0Y.toFixed(3)}vh, 0)`;
+        }
+        if (cloudsPanRef.current) {
+          cloudsPanRef.current.style.transform = reduced
+            ? "translate3d(0px, 0, 0)"
+            : `translate3d(${-cloudTravel.toFixed(2)}px, 0, 0)`;
         }
         if (orbRef.current) {
           const orbX = reduced ? 0 : -3.5 * p;
@@ -1391,9 +1660,11 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
                 houseLeft - Math.min(72, Math.max(42, (houseLeft - seatX) * 0.18));
               walkDist = Math.max(100, desiredStopX - seatX);
             } else {
-              const seatX = vw * 0.5 + parkDriveX - 4 * curScale;
-              const desiredStopX = houseLeft - 10 * curScale;
-              walkDist = Math.max(52, desiredStopX - seatX);
+              const s = Math.max(0.5, curParkScale);
+              const bikeCenterX = vw * 0.5 + parkDriveX;
+              const maxWalkToHouse = (houseLeft - mobileGapRiderHouse - bikeCenterX) / s - 5 * curScale;
+              const minClearNose = 49 * curScale + (vw < 480 ? 6 : 12) / s;
+              walkDist = Math.max(minClearNose, maxWalkToHouse);
             }
 
             const stepDownY = reduced
@@ -1427,8 +1698,10 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
 
         if (parkBubbleRef.current) {
           const pbVis = park.bubbleOpacity > 0.01 && dismountVisible;
+          const bubbleInvScale =
+            curParkScale < 0.9995 ? ` scale(${(1 / curParkScale).toFixed(4)})` : "";
           parkBubbleRef.current.style.opacity = pbVis ? park.bubbleOpacity.toFixed(4) : "0";
-          parkBubbleRef.current.style.transform = `translate3d(0, ${park.bubbleYPx.toFixed(2)}px, 0)`;
+          parkBubbleRef.current.style.transform = `translate3d(0, ${park.bubbleYPx.toFixed(2)}px, 0)${bubbleInvScale}`;
           parkBubbleRef.current.style.visibility = pbVis ? "visible" : "hidden";
           parkBubbleRef.current.setAttribute("aria-hidden", pbVis ? "false" : "true");
         }
@@ -1492,29 +1765,26 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
       {/* Single Continuous Sticky Viewport: Aerox + Surabaya skyline stay alive p = 0.00 -> 1.00 */}
       <div
         ref={stageRef}
-        className="sticky top-12 h-[calc(100svh-3rem)] overflow-hidden"
+        className="sticky top-12 h-[calc(100dvh-3rem)] overflow-hidden"
       >
-        {/* Shared SVG pattern definition for L2 lit/unlit building windows */}
-        <svg className="pointer-events-none absolute h-0 w-0" aria-hidden="true">
-          <pattern id="hero-windows" width="8" height="8" patternUnits="userSpaceOnUse">
-            <rect x="1" y="1" width="2" height="2" style={{ fill: "var(--city-window)" }} />
-            <rect x="5" y="1" width="2" height="2" style={{ fill: "var(--city-window-off)" }} />
-            <rect x="1" y="5" width="2" height="2" style={{ fill: "var(--city-window-off)" }} />
-            <rect x="5" y="5" width="2" height="2" style={{ fill: "var(--city-window)" }} />
-          </pattern>
-        </svg>
-
-        {/* L0 (z-10): Sky gradient, faint circuit grid, pixel Sky Orb */}
+        {/* L0 (z-10): Sky gradient, pixel clouds, pixel Sky Orb */}
         <div
           ref={l0Ref}
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-10 will-change-transform"
         >
           <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_30%,var(--sky-glow))]" />
-          <div className="absolute inset-0 bg-circuit opacity-[0.04]" />
+          <TiledStrip
+            w={CLOUDS.w}
+            h={CLOUDS.h}
+            panRef={cloudsPanRef}
+            className="top-[13svh] opacity-65 in-data-[theme=light]:opacity-85 lg:top-[16svh]"
+          >
+            <PixelCloudsTile />
+          </TiledStrip>
           <svg
             ref={orbRef}
-            className="absolute right-[10%] top-[7%] w-[calc(10*var(--px))] will-change-transform lg:left-[10%] lg:right-auto lg:top-[10%] lg:w-[calc(12*var(--px))]"
+            className="absolute right-[10%] top-[3.5svh] w-[calc(10*var(--px))] will-change-transform lg:left-[10%] lg:right-auto lg:top-[4.5svh] lg:w-[calc(12*var(--px))]"
             viewBox="0 0 12 12"
             shapeRendering="crispEdges"
           >
@@ -1535,25 +1805,23 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
           >
             <Skyline tile={FAR} fill="var(--city-far)" />
             {/* Tugu Pahlawan */}
-            <rect x={98} y={41} width={12} height={3} style={{ fill: "var(--city-far)" }} />
-            <rect x={101} y={10} width={6} height={31} style={{ fill: "var(--city-far)" }} />
-            <rect x={102} y={4} width={4} height={6} style={{ fill: "var(--city-far)" }} />
-            <rect x={103} y={1} width={2} height={3} style={{ fill: "var(--city-far)" }} />
+            <rect x={98} y={60} width={12} height={4} fill="var(--city-far)" />
+            <rect x={100} y={56} width={8} height={4} fill="var(--city-far)" />
+            <rect x={101} y={22} width={6} height={34} fill="var(--city-far)" />
+            <rect x={102} y={10} width={4} height={12} fill="var(--city-far)" />
+            <rect x={103} y={2} width={2} height={8} fill="var(--city-far)" />
           </TiledStrip>
         </div>
 
-        {/* L2 (z-30): Mid-city buildings with lit windows */}
+        {/* L2 (z-30): Surabaya roadside street (Minimarket, Warkop, Warteg) */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-30">
           <TiledStrip
-            w={NEAR.w}
-            h={NEAR.h}
+            w={SURABAYA_STREET.w}
+            h={SURABAYA_STREET.h}
             panRef={l2PanRef}
             className="bottom-[22svh] lg:bottom-[24svh]"
           >
-            <Skyline tile={NEAR} fill="var(--city-near)" windows />
-            <rect x={57} y={12} width={1} height={22} style={{ fill: "var(--city-near)" }} />
-            <rect x={57} y={12} width={4} height={1} style={{ fill: "var(--city-near)" }} />
-            <rect x={60} y={13} width={1} height={1} style={{ fill: "var(--city-window)" }} />
+            <SurabayaStreetTile />
           </TiledStrip>
         </div>
 
@@ -1578,7 +1846,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
               ref={(el) => {
                 billboardPoleRefs.current[slot] = el;
               }}
-              className="absolute bottom-[22svh] left-4 right-4 top-[10svh] flex justify-center will-change-transform lg:bottom-[24svh] lg:left-auto lg:right-[5.5vw] lg:top-[12svh] lg:w-[min(520px,46vw)]"
+              className="absolute bottom-[22svh] left-4 right-4 top-[10svh] flex justify-center will-change-transform lg:bottom-[24svh] lg:left-auto lg:right-[5.5vw] lg:top-[12svh] lg:w-[min(520px,46vw)] 2xl:w-[min(600px,36vw)]"
               style={{ opacity: 0, visibility: "hidden", transform: "translate3d(105vw, 0, 0)" }}
             >
               <MonopoleColumn />
@@ -1593,7 +1861,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
           style={{ borderTop: "calc(2 * var(--px)) solid var(--road-curb)" }}
         >
           <TiledStrip w={DASH_W} h={1} panRef={roadPanRef} className="top-[calc(3*var(--px))]">
-            <rect width={14} height={1} style={{ fill: "var(--road-line)" }} />
+            <rect width={14} height={1} fill="var(--road-line)" />
           </TiledStrip>
         </div>
 
@@ -1605,11 +1873,11 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
               billboardRefs.current[0] = el;
             }}
             aria-hidden="true"
-            className="pointer-events-none absolute left-4 right-4 top-[1.5svh] will-change-transform lg:left-auto lg:right-[5.5vw] lg:top-[2.5svh] lg:w-[min(520px,46vw)]"
+            className="pointer-events-none absolute left-4 right-4 top-[1svh] will-change-transform sm:top-[1.5svh] lg:left-auto lg:right-[5.5vw] lg:top-[2.5svh] lg:w-[min(520px,46vw)] 2xl:w-[min(600px,36vw)]"
             style={{ opacity: 0, visibility: "hidden", transform: "translate3d(105vw, 0, 0)" }}
           >
             <RoadsideBillboardFrame>
-              <div className="p-4 lg:p-6">
+              <div className="p-3.5 sm:p-4 lg:p-6">
                 <h2 className="text-[1.75rem] font-extrabold leading-[1.04] tracking-[-0.03em] text-foreground lg:text-[clamp(2.15rem,3.4vw,3.1rem)]">
                   hi, i&apos;m rel<span className="text-[#6A00FF]">.</span>
                 </h2>
@@ -1648,12 +1916,12 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
                   billboardRefs.current[slot] = el;
                 }}
                 aria-hidden="true"
-                className="pointer-events-none absolute left-4 right-4 top-[1.5svh] will-change-transform lg:left-auto lg:right-[5.5vw] lg:top-[2.5svh] lg:w-[min(520px,46vw)]"
+                className="pointer-events-none absolute left-4 right-4 top-[1svh] will-change-transform sm:top-[1.5svh] lg:left-auto lg:right-[5.5vw] lg:top-[2.5svh] lg:w-[min(520px,46vw)] 2xl:w-[min(600px,36vw)]"
                 style={{ opacity: 0, visibility: "hidden", transform: "translate3d(105vw, 0, 0)" }}
               >
                 <RoadsideBillboardFrame>
                   <div
-                    className={`relative h-[116px] w-full overflow-hidden border-b-2 border-[#4a4270]/60 in-data-[theme=light]:border-[#5c5247]/40 sm:h-[144px] lg:h-[min(24svh,260px)] ${
+                    className={`relative h-[clamp(86px,15dvh,124px)] max-h-[17svh] w-full overflow-hidden border-b-2 border-[#4a4270]/60 in-data-[theme=light]:border-[#5c5247]/40 sm:h-[144px] sm:max-h-none lg:h-[min(24svh,260px)] lg:max-h-none ${
                       item.src.includes("/nulis/") || item.title === "Nulis"
                         ? "bg-white"
                         : "bg-[#121022]"
@@ -1671,7 +1939,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
                       style={{ objectPosition: `${50 + (item.alignX ?? 0) * 50}% 50%` }}
                     />
                   </div>
-                  <div className="p-3.5 lg:p-4 xl:p-5">
+                  <div className="p-3 sm:p-3.5 lg:p-4 xl:p-5">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                       <h2 className="text-lg font-extrabold tracking-tight text-foreground lg:text-2xl">
                         {item.title}
@@ -1680,10 +1948,10 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
                         {item.subtitle}
                       </p>
                     </div>
-                    <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-foreground/80 lg:mt-2.5 lg:line-clamp-3 lg:text-sm">
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-foreground/80 sm:mt-1.5 lg:mt-2.5 lg:line-clamp-3 lg:text-sm">
                       {item.description}
                     </p>
-                    <div className="mt-3 flex flex-wrap items-center gap-2 lg:mt-4 lg:gap-2.5">
+                    <div className="mt-2 flex flex-wrap items-center gap-2 sm:mt-3 lg:mt-4 lg:gap-2.5">
                       <a
                         href={item.href}
                         target="_blank"
@@ -1757,7 +2025,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
 
             {/* Clickable PixelHouse sitting flush on the right side of the gray concrete courtyard */}
             <div
-              className="pointer-events-none absolute right-0 z-10 h-[34svh] w-[46vw] lg:h-[46svh] lg:w-[min(38vw,540px)]"
+              className="pointer-events-none absolute right-0 z-10 h-[30svh] w-[36vw] sm:h-[34svh] sm:w-[42vw] lg:h-[46svh] lg:w-[min(38vw,540px)]"
               style={{ bottom: riderFloor }}
             >
               <Link
@@ -1783,6 +2051,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
               style={{
                 width: `${AEROX_STAGE[0] * scale}px`,
                 height: `${AEROX_STAGE[1] * scale}px`,
+                transformOrigin: `50% calc(100% - ${15 * scale}px)`,
               }}
             >
               {/* Rider Speech Bubble stack for Beats 2-5: locked right above seated rider's helmet */}
@@ -1890,6 +2159,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
                   outline
                   emissive
                   aria-hidden
+                  onReady={() => refreshScroll()}
                 />
               </div>
 
@@ -1906,13 +2176,13 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
               >
                 {/* Beat 6 parked speech bubble floating directly above standing rider's helmet */}
                 <div
-                  className="pointer-events-none absolute left-1/2 w-[min(272px,calc(100vw-32px))] -translate-x-1/2 lg:w-[296px]"
+                  className="pointer-events-none absolute left-1/2 w-[min(248px,calc(100vw-32px))] -translate-x-1/2 lg:w-[296px]"
                   style={{ bottom: "calc(100% + 10px)" }}
                 >
                   <div
                     ref={parkBubbleRef}
                     aria-hidden="true"
-                    className="will-change-transform"
+                    className="origin-bottom will-change-transform"
                     style={{
                       opacity: 0,
                       visibility: "hidden",
@@ -1933,7 +2203,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
           <div
             ref={parkCtaRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-4 top-[5svh] will-change-transform lg:left-[5vw] lg:right-auto lg:top-[4svh] lg:w-[min(440px,42vw)]"
+            className="pointer-events-none absolute inset-x-4 top-[max(3.5rem,9svh)] will-change-transform lg:left-[5vw] lg:right-auto lg:top-[4svh] lg:w-[min(440px,42vw)]"
             style={{ opacity: 0, visibility: "hidden", transform: "translate3d(0, 18px, 0)" }}
           >
             <div className="grid gap-2 lg:gap-3">
@@ -1987,7 +2257,7 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
         </div>
 
         {/* Prominent Pixel Scroll CTA at p = 0 (z-55), fades smoothly for p > 0.06 */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-[55] flex justify-center lg:bottom-7">
+        <div className="pointer-events-none absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[55] flex justify-center lg:bottom-7">
           <div ref={cueRef} className="pointer-events-auto">
             <button
               type="button"

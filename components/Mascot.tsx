@@ -33,17 +33,17 @@ const DRAG_HOLD_MS = 650;
 const LERP_RATE = 10;
 const STOP_EPSILON = 0.08;
 
-export const MASCOT_STAGE: readonly [number, number] = [42, 58];
-export const MASCOT_ORIGIN: readonly [number, number] = [21, 41];
-export const INITIAL_POSE: SpriteStackPose = { yaw: REST_YAW, pitch: REST_PITCH, roll: 0, squash: 0.75 };
-export const REDUCED_POSE: SpriteStackPose = { yaw: 14, pitch: 0, roll: 0, squash: 0.75 };
-export const MASCOT_OUTLINE = {
+const MASCOT_STAGE: readonly [number, number] = [42, 58];
+const MASCOT_ORIGIN: readonly [number, number] = [21, 41];
+const INITIAL_POSE: SpriteStackPose = { yaw: REST_YAW, pitch: REST_PITCH, roll: 0, squash: 0.75 };
+const REDUCED_POSE: SpriteStackPose = { yaw: 14, pitch: 0, roll: 0, squash: 0.75 };
+const MASCOT_OUTLINE = {
   dark: [74, 20, 40] as const, // #4A1428
   light: [36, 13, 18] as const, // #240D12
 };
 
 // [line, English meaning of the Javanese words]. The first line is the greeting.
-export const CHAT_LINES: [string, string][] = [
+const CHAT_LINES: [string, string][] = [
   ["Hi rek, I'm Rvyk. Nice to meet u.", "rek = buddy, pal"],
   ["Suroboyo is panas pol today, right?", "Suroboyo = Surabaya · panas pol = crazy hot"],
   ["Wis mangan? Don't code on an empty stomach.", "wis mangan = eaten yet"],
@@ -56,7 +56,7 @@ export const CHAT_LINES: [string, string][] = [
   ["Suwun for stopping by, ati-ati yo!", "suwun = thanks · ati-ati = take care"],
 ];
 
-export type Expression = "open" | "closed" | "hover" | "active";
+type Expression = "open" | "closed" | "hover" | "active";
 
 const DESKTOP_MQ = "(min-width: 640px)";
 function subscribeDesktop(cb: () => void) {
