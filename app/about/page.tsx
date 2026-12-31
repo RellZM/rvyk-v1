@@ -141,8 +141,8 @@ export default function AboutPage() {
   return (
     <section className="relative flex-1 bg-background px-6 py-6 sm:py-16 sm:px-10">
       <div className="mx-auto max-w-3xl lg:grid lg:max-w-none lg:grid-cols-[11rem_minmax(0,42rem)] lg:justify-center lg:gap-x-10 xl:grid-cols-[11rem_minmax(0,42rem)_11rem]">
-        {/* Mobile/tablet: in flow above the text. xl+: fills the section so the card swings freely (no box edge); only the card itself takes the mouse. */}
-        <div className="relative z-10 -mx-6 h-[380px] sm:-mx-10 lg:col-span-full xl:pointer-events-none xl:absolute xl:inset-0 xl:mx-0 xl:h-auto">
+        {/* Mobile/tablet: in flow above the text. xl+: matches the pre-migration viewport height so size={0.4} renders identically to d33f05d. */}
+        <div className="relative z-10 -mx-6 h-[380px] sm:-mx-10 lg:col-span-full xl:pointer-events-none xl:absolute xl:inset-x-0 xl:top-0 xl:bottom-auto xl:mx-0 xl:h-[calc(100svh-6rem)]">
           <Lanyard
             frontImage="/about/card-front.jpg"
             backImage="/about/card-back-v2.png"
