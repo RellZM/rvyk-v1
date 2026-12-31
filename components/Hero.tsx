@@ -1831,8 +1831,8 @@ export default function Hero({ items = DEFAULT_WORK_ITEMS.slice(0, 3) }: { items
                       preload
                       loading="eager"
                       decoding="sync"
-                      sizes="(min-width: 1024px) 520px, calc(100vw - 32px)"
-                      className="object-cover"
+                      sizes="(min-width: 1536px) 600px, (min-width: 1024px) 520px, calc(100vw - 32px)"
+                      className="object-cover scale-[1.02]"
                       style={{ objectPosition: `${50 + (item.alignX ?? 0) * 50}% 50%` }}
                     />
                   </div>

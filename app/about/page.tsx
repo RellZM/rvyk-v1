@@ -140,23 +140,21 @@ function TechBadge({ tech }: { tech: TechItem }) {
 export default function AboutPage() {
   return (
     <section className="relative flex-1 bg-background px-6 py-6 sm:py-16 sm:px-10">
-      {/* Mobile/tablet: bounded top overlay tall enough for deep pulls without exceeding mobile WebGL limits. xl+: fills the section; only the card itself takes pointer events. */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[min(125dvh,1120px)] xl:inset-0 xl:h-auto">
-        <Lanyard
-          frontImage="/about/card-front.jpg"
-          backImage="/about/card-back-v2.png"
-          cardColor="#ffffff"
-          anchor={0.89}
-          anchorSpanRem={84}
-          size={0.24}
-          mobileSize={0.24}
-          strapLength={0.22}
-          mobileStrapLength={0.04}
-          passThrough
-        />
-      </div>
+      <div className="mx-auto max-w-3xl lg:grid lg:max-w-none lg:grid-cols-[11rem_minmax(0,42rem)] lg:justify-center lg:gap-x-10 xl:grid-cols-[11rem_minmax(0,42rem)_11rem]">
+        {/* Mobile/tablet: in flow above the text. xl+: fills the section so the card swings freely (no box edge); only the card itself takes the mouse. */}
+        <div className="relative z-10 -mx-6 h-[380px] sm:-mx-10 lg:col-span-full xl:pointer-events-none xl:absolute xl:inset-0 xl:mx-0 xl:h-auto">
+          <Lanyard
+            frontImage="/about/card-front.jpg"
+            backImage="/about/card-back-v2.png"
+            cardColor="#ffffff"
+            anchor={0.85}
+            anchorSpanRem={84}
+            size={0.4}
+            strapLength={0.4}
+            passThrough
+          />
+        </div>
 
-      <div className="relative z-10 mx-auto max-w-3xl pt-[clamp(350px,54dvh,430px)] lg:grid lg:max-w-none lg:grid-cols-[11rem_minmax(0,42rem)] lg:justify-center lg:gap-x-10 xl:grid-cols-[11rem_minmax(0,42rem)_11rem] xl:pt-0">
         <AboutMascot />
 
         <div className="min-w-0">
